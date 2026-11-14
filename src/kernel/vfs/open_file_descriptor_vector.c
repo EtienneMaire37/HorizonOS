@@ -9,11 +9,25 @@
 #include "../multitasking/queue.h"
 #include "vnode.h"
 #include "../pic/timer.h"
+#include "vnode_ref.h"
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <fcntl.h>
 #include <poll.h>
+
+open_file_descriptor_t* ___open_file_descriptor_create(open_file_descriptor_create_params_t params)
+{
+    ASSERT(params.st);
+    open_file_descriptor_t* ofd = calloc(1, sizeof(open_file_descriptor_t));
+    if (!ofd) return NULL;
+    ofd->st = *params.st;
+    ofd->vnode = vnode_dup_strong_ref(params.vnode);
+    ofd->lock = SPINLOCK_NOINT_INIT;
+    ofd->flags = params.flags;
+    ofd->offset = 0;
+    return ofd;
+}
 
 int ofdv_open(open_file_descriptor_vector_t* vec, open_file_descriptor_entry_t entry)
 {

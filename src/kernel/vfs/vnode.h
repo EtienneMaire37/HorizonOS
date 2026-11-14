@@ -24,9 +24,9 @@ struct vnode
     vnode_flags_t flags;
 };
 
-#define vnode_dereference_vnode(vnode, field)       ___vnode_dereference_vnode((vnode), offsetof(vnode_t, field), false)
+#define vnode_dereference_vnode(vnode, field)              ___vnode_dereference_vnode((vnode), offsetof(vnode_t, field), false)
 #define vnode_dereference_vnode_locked(vnode, field)       ___vnode_dereference_vnode((vnode), offsetof(vnode_t, field), true)
-#define vnode_move_reference(vnode, field)       ___vnode_move_reference((vnode), offsetof(vnode_t, field))
+#define vnode_move_reference(vnode, field)                 ___vnode_move_reference((vnode), offsetof(vnode_t, field))
 
 extern vnode_strong_ref_t vfs_root_node;
 

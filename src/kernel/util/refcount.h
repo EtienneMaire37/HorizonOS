@@ -42,7 +42,7 @@ struct_name##_strong_ref_t struct_name##_create(create_params params)  \
     if (!ts_counter) \
         return (struct_name##_strong_ref_t){ NULL }; \
     struct_name##_t* ts = struct_create(params); \
-    if (!ts) return (struct_name##_strong_ref_t){ NULL }; \
+    if (!ts) return (free(ts_counter), (struct_name##_strong_ref_t){ NULL }); \
     ts_counter->free = struct_free; \
     ts_counter->lock = SPINLOCK_NOINT_INIT; \
     ts_counter->ptr = ts; \
@@ -55,9 +55,10 @@ struct_name##_strong_ref_t struct_name##_weak_deref(struct_name##_weak_ref_t ref
 { \
     if (!ref.ptr) return (struct_name##_strong_ref_t){ NULL }; \
     uint32_t flags = acquire_spinlock_noint(&ref.ptr->lock); \
+    ASSERT(ref.ptr->strong >= 0); \
+    ASSERT(ref.ptr->total >= 0); \
     if (ref.ptr->ptr) \
     { \
-        ASSERT(!ref.ptr->freed); \
         ref.ptr->strong++; \
         ref.ptr->total++; \
     } \
@@ -68,7 +69,8 @@ struct_name##_strong_ref_t struct_name##_dup_strong_ref(struct_name##_strong_ref
 { \
     if (!ref.ptr) return (struct_name##_strong_ref_t){ NULL }; \
     uint32_t flags = acquire_spinlock_noint(&ref.ptr->lock); \
-    ASSERT(!ref.ptr->freed); \
+    ASSERT(ref.ptr->strong >= 0); /* ge because strong refs can be duped after freeing */ \
+    ASSERT(ref.ptr->total >= 0); \
     ref.ptr->strong++; \
     ref.ptr->total++; \
     release_spinlock_noint(&ref.ptr->lock, flags); \
@@ -80,6 +82,7 @@ void struct_name##_delete_weak_ref(struct_name##_weak_ref_t* ref) \
     if (!ref->ptr) return; \
     uint32_t flags = acquire_spinlock_noint(&ref->ptr->lock); \
     ref->ptr->total--; \
+    ASSERT(ref->ptr->total >= 0); \
     if (ref->ptr->total <= 0) \
     { \
         free(ref->ptr); \
@@ -93,6 +96,8 @@ void struct_name##_refdec(struct_name##_strong_ref_t* ref) \
     uint32_t flags = acquire_spinlock_noint(&ref->ptr->lock); \
     ref->ptr->strong--; \
     ref->ptr->total--; \
+    ASSERT(ref->ptr->strong >= 0); \
+    ASSERT(ref->ptr->total >= 0); \
     if (ref->ptr->strong <= 0) \
     { \
         ref->ptr->freed = true; \

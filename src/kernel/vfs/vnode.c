@@ -25,6 +25,26 @@ DEFINE_REFCOUNT_IMPL(vnode, ___vnode_create, ___vnode_free, vnode_create_params_
 
 vnode_strong_ref_t vfs_root_node = (vnode_strong_ref_t){ NULL };
 
+vnode_t* ___vnode_create(vnode_create_params_t params)
+{
+    ASSERT(params.name && params.inode.ptr);
+    vnode_t* newn = calloc(1, sizeof(vnode_t));
+    if (!newn) return NULL;
+    // separate variable to make fanalyzer stop giving false positives since ptr is _Atomic
+    char* newn_name = strdup(params.name);
+    if (!newn_name)
+    {
+        free(newn);
+        return NULL;
+    }
+    newn->name = newn_name;
+    inode_stack_push(&newn->inodes, params.inode);
+    __sync_fetch_and_add(&newn->inodes.data[0].ptr->ptr->st.st_nlink, 1);
+    newn->lock = SPINLOCK_NOINT_INIT;
+    newn->flags = VNODE_INIT;
+    return newn;
+}
+
 void vfs_create_root_node()
 {
     LOG(DEBUG, "Creating root vnode and inode");
@@ -59,9 +79,7 @@ vnode_strong_ref_t ___vnode_dereference_vnode(vnode_strong_ref_t node, size_t fi
     ASSERT(node.ptr);
     uint32_t flags = locked ? 0 : acquire_spinlock_noint(&node.ptr->ptr->lock);
     vnode_strong_ref_t field_value = *(vnode_strong_ref_t*)((uintptr_t)node.ptr->ptr + field_offset);
-    vnode_strong_ref_t ret = { NULL };
-    if (field_value.ptr)
-        ret = vnode_dup_strong_ref(field_value);
+    vnode_strong_ref_t ret = vnode_dup_strong_ref(field_value);
     if (!locked)
         release_spinlock_noint(&node.ptr->ptr->lock, flags);
     return ret;
@@ -70,6 +88,8 @@ vnode_strong_ref_t ___vnode_dereference_vnode(vnode_strong_ref_t node, size_t fi
 void ___vnode_move_reference(vnode_strong_ref_t* ref, size_t field_offset)
 {
     ASSERT(ref && ref->ptr);
+    // Complete bs (interpreting a vnode_strong_ref_t as a vnode_t*)
+    // TODO: Make those weak references
     vnode_strong_ref_t new_ref = ___vnode_dereference_vnode(*ref, field_offset, false);
     vnode_delete_strong_ref(ref);
     *ref = new_ref;
@@ -79,25 +99,27 @@ void ___vnode_move_reference(vnode_strong_ref_t* ref, size_t field_offset)
 int _vfs_add_new_child_node_ex(vnode_strong_ref_t node, const char* name, vfs_add_new_child_node_ex_params_t params)
 {
     ASSERT(node.ptr);
+    LOG(TRACE, "Adding new child node \"%s\"", name);
 
     uint32_t flags = acquire_spinlock_noint(&node.ptr->ptr->lock);
     inode_strong_ref_t parent_inode = inode_stack_top_inode(&node.ptr->ptr->inodes);
     ASSERT(parent_inode.ptr);
     if (!S_ISDIR(parent_inode.ptr->ptr->st.st_mode)) vadncne_ret(ENOTDIR);
     if (strchr(name, '/')) vadncne_ret(EINVAL);
+    if (!strcmp(name, "")) vadncne_ret(EINVAL);
     if (!*name) vadncne_ret(EINVAL);
 
     mountpoint_strong_ref_t parent_mountpoint = mountpoint_dup_strong_ref(parent_inode.ptr->ptr->mountpoint);
 
-    params.st.st_blksize = parent_mountpoint.ptr->ptr ? parent_mountpoint.ptr->ptr->blksize : 4096;
-    params.st.st_dev = parent_mountpoint.ptr->ptr ? parent_mountpoint.ptr->ptr->dev : (dev_t)-1;
+    params.st.st_blksize = parent_mountpoint.ptr ? parent_mountpoint.ptr->ptr->blksize : 4096;
+    params.st.st_dev = parent_mountpoint.ptr ? parent_mountpoint.ptr->ptr->dev : (dev_t)-1;
     params.st.st_ino = params.st.st_ino;
     release_spinlock_noint(&node.ptr->ptr->lock, flags);
     inode_delete_strong_ref(&parent_inode);
 
-    inode_strong_ref_t inode = params.inode.ptr->ptr ? (inode_strong_ref_t){ NULL } : inode_create((inode_create_params_t){ &params.st, params.fs_specific, params.free_fs_specific_data, parent_mountpoint, params.isatty, params.read, params.write });
+    inode_strong_ref_t inode = params.inode.ptr ? (inode_strong_ref_t){ NULL } : inode_create((inode_create_params_t){ &params.st, params.fs_specific, params.free_fs_specific_data, parent_mountpoint, params.isatty, params.read, params.write });
     mountpoint_delete_strong_ref(&parent_mountpoint);
-    vnode_strong_ref_t child = vnode_create((vnode_create_params_t){ name, inode.ptr->ptr ? inode : params.inode });
+    vnode_strong_ref_t child = vnode_create((vnode_create_params_t){ name, inode.ptr ? inode : params.inode });
     inode_delete_strong_ref(&inode);
 
     // * From this point on if we free correctly the "child" vnode fs_specific is cleaned up automatically
@@ -132,9 +154,9 @@ int _vfs_add_new_child_node_ex(vnode_strong_ref_t node, const char* name, vfs_ad
         vnode_move_reference(&test_ref, next);
     }
 
-    child.ptr->ptr->next = ref.ptr->ptr;
+    child.ptr->ptr->next = ref.ptr ? ref.ptr->ptr : NULL;
     child.ptr->ptr->parent = node.ptr->ptr;
-    node.ptr->ptr->children.ptr->ptr = child.ptr->ptr;
+    node.ptr->ptr->children = child;
 
     release_spinlock_noint(&node.ptr->ptr->lock, flags);
 
@@ -169,6 +191,7 @@ void _vfs_unload_children(vnode_strong_ref_t node, bool locked, bool exploration
         vnode_refdec(&child);
         vnode_strong_ref_t old_child = vnode_dup_strong_ref(child);
         vnode_move_reference(&child, next);
+        ASSERT(old_child.ptr);
         old_child.ptr->ptr->next = NULL;
         vnode_delete_strong_ref(&old_child);
     }
@@ -293,7 +316,7 @@ void vfs_log_structure_helper(vnode_strong_ref_t node, int depth)
         node.ptr->ptr->name, (long)st.st_ino,
         (int)st.st_nlink,
         ((node.ptr->ptr->flags & VNODE_EXPLORED) || (!S_ISDIR(st.st_mode))) ? "" : " <NOT EXPLORED>",
-        (mp.ptr->ptr && mp.ptr->ptr->root.ptr == node.ptr) ? " <MOUNTPOINT>" : ""
+        (mp.ptr && mp.ptr->ptr->root.ptr == node.ptr) ? " <MOUNTPOINT>" : ""
     );
     mountpoint_delete_strong_ref(&mp);
     vnode_strong_ref_t child = vnode_dereference_vnode(node, children);
@@ -411,7 +434,7 @@ vnode_strong_ref_t vfs_get_vnode_from_path(int* _errno, uid_t uid, gid_t gid, co
     if (!root.ptr) root = vfs_root_node;
     *_errno = 0;
     ASSERT(root.ptr);
-    vnode_strong_ref_t ecwd = (cwd.ptr->ptr && !S_ISDIR(vnode_stat(cwd).st_mode)) ? vnode_dereference_vnode(cwd, parent) : (cwd.ptr->ptr ? vnode_dup_strong_ref(cwd) : vnode_dup_strong_ref(root));
+    vnode_strong_ref_t ecwd = (cwd.ptr && !S_ISDIR(vnode_stat(cwd).st_mode)) ? vnode_dereference_vnode(cwd, parent) : (cwd.ptr ? vnode_dup_strong_ref(cwd) : vnode_dup_strong_ref(root));
     bool absolute_path = *path == '/';
     while (*path == '/') path++;
     if (!*path)
@@ -421,7 +444,7 @@ vnode_strong_ref_t vfs_get_vnode_from_path(int* _errno, uid_t uid, gid_t gid, co
         ASSERT(ret.ptr);
         return ret;
     }
-    vnode_strong_ref_t current = (ecwd.ptr->ptr && !absolute_path) ? vnode_dup_strong_ref(ecwd) : vnode_dup_strong_ref(root);
+    vnode_strong_ref_t current = (ecwd.ptr && !absolute_path) ? vnode_dup_strong_ref(ecwd) : vnode_dup_strong_ref(root);
     if ((*_errno = vfs_explore(current)))
     {
         vnode_delete_strong_ref(&ecwd);
@@ -619,14 +642,14 @@ int vfs_mount(vnode_strong_ref_t ref, vnode_strong_ref_t dev, const char* fstype
         return ENODEV;
 
     bool need_vnode = fstype_en != FSTYPE_VIRTUAL && fstype_en != FSTYPE_INITRD;
-    if (!ref.ptr->ptr || (!dev.ptr->ptr && need_vnode)) return ENOENT;
+    if (!ref.ptr->ptr || (need_vnode && !dev.ptr)) return ENOENT;
     if (need_vnode)
         if (!S_ISBLK(vnode_stat(dev).st_mode))
             return ENOTBLK;
     mountpoint_strong_ref_t mountpoint = mountpoint_create((mountpoint_create_params_t){});
     if (!mountpoint.ptr)
         return ENOMEM;
-    mountpoint.ptr->ptr->dev = dev.ptr->ptr ? vnode_stat(dev).st_rdev : vfs_generate_rdev();
+    mountpoint.ptr->ptr->dev = dev.ptr ? vnode_stat(dev).st_rdev : vfs_generate_rdev();
     mountpoint.ptr->ptr->dev_node = vnode_dup_strong_ref(dev);
     mountpoint.ptr->ptr->root = vnode_dup_strong_ref(ref);
     switch (fstype_en)

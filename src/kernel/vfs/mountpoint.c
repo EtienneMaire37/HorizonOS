@@ -4,6 +4,11 @@
 
 DEFINE_REFCOUNT_IMPL(mountpoint, ___mountpoint_create, ___mountpoint_free, mountpoint_create_params_t)
 
+mountpoint_t* ___mountpoint_create(mountpoint_create_params_t params)
+{
+    (void)params;
+    return calloc(1, sizeof(mountpoint_t));
+}
 void ___mountpoint_free(mountpoint_strong_ref_t mp)
 {
     mountpoint_t* mountpoint = mp.ptr->ptr;
