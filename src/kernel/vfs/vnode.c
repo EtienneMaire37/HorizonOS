@@ -88,9 +88,9 @@ vnode_strong_ref_t ___vnode_dereference_vnode(vnode_strong_ref_t node, size_t fi
 void ___vnode_move_reference(vnode_strong_ref_t* ref, size_t field_offset)
 {
     ASSERT(ref && ref->ptr);
-    // Complete bs (interpreting a vnode_strong_ref_t as a vnode_t*)
-    // TODO: Make those weak references
-    vnode_strong_ref_t new_ref = ___vnode_dereference_vnode(*ref, field_offset, false);
+    uint32_t flags = acquire_spinlock_noint(&ref->ptr->ptr->lock);
+    vnode_strong_ref_t new_ref = vnode_weak_deref(*(vnode_weak_ref_t*)((uintptr_t)ref->ptr->ptr + field_offset));
+    release_spinlock_noint(&ref->ptr->ptr->lock, flags);
     vnode_delete_strong_ref(ref);
     *ref = new_ref;
 }
@@ -99,7 +99,7 @@ void ___vnode_move_reference(vnode_strong_ref_t* ref, size_t field_offset)
 int _vfs_add_new_child_node_ex(vnode_strong_ref_t node, const char* name, vfs_add_new_child_node_ex_params_t params)
 {
     ASSERT(node.ptr);
-    LOG(TRACE, "Adding new child node \"%s\"", name);
+    // LOG(TRACE, "Adding new child node \"%s\"", name);
 
     uint32_t flags = acquire_spinlock_noint(&node.ptr->ptr->lock);
     inode_strong_ref_t parent_inode = inode_stack_top_inode(&node.ptr->ptr->inodes);
@@ -154,8 +154,8 @@ int _vfs_add_new_child_node_ex(vnode_strong_ref_t node, const char* name, vfs_ad
         vnode_move_reference(&test_ref, next);
     }
 
-    child.ptr->ptr->next = ref.ptr ? ref.ptr->ptr : NULL;
-    child.ptr->ptr->parent = node.ptr->ptr;
+    child.ptr->ptr->next = vnode_weak_construct(ref);
+    child.ptr->ptr->parent = vnode_weak_construct(node);
     node.ptr->ptr->children = child;
 
     release_spinlock_noint(&node.ptr->ptr->lock, flags);
@@ -192,7 +192,7 @@ void _vfs_unload_children(vnode_strong_ref_t node, bool locked, bool exploration
         vnode_strong_ref_t old_child = vnode_dup_strong_ref(child);
         vnode_move_reference(&child, next);
         ASSERT(old_child.ptr);
-        old_child.ptr->ptr->next = NULL;
+        old_child.ptr->ptr->next = (vnode_weak_ref_t){ NULL };
         vnode_delete_strong_ref(&old_child);
     }
     if (!exploration_locked)
@@ -208,7 +208,7 @@ void vfs_unparent_children(vnode_strong_ref_t node)
     vnode_strong_ref_t child = vnode_dereference_vnode(node, children);
     while (child.ptr)
     {
-        child.ptr->ptr->parent = NULL;
+        child.ptr->ptr->parent = (vnode_weak_ref_t){ NULL };
         vnode_move_reference(&child, next);
     }
 }
@@ -359,7 +359,7 @@ size_t vfs_get_absolute_path_to_node(vnode_strong_ref_t ref, char* buf, size_t b
     ASSERT(buf);
     ASSERT(node);
     size_t ret;
-    if (node->parent)
+    if (node->parent.ptr)
         buf[(ret = vfs_get_absolute_path_to_node_helper(ref, buf, bufsiz - 1) + 1)] = 0;
     else
         strcpy(buf, (ret = 1, "/"));
@@ -372,7 +372,7 @@ size_t vfs_get_relative_path_to_node_from_mountpoint_helper(vnode_strong_ref_t r
     ASSERT(node);
     size_t offset = 0;
     vnode_strong_ref_t parent_ref = vnode_dereference_vnode(ref, parent);
-    if (parent_ref.ptr->ptr && root_node.ptr != ref.ptr)
+    if (parent_ref.ptr && root_node.ptr != ref.ptr)
     {
         offset = vfs_get_relative_path_to_node_from_mountpoint_helper(root_node, parent_ref, buf, bufsiz);
         vnode_delete_strong_ref(&parent_ref);
@@ -398,7 +398,7 @@ size_t vfs_get_relative_path_to_node_from_mountpoint(vnode_strong_ref_t ref, cha
     // as its parents can be unloaded before it.
     // shouldn't cause any real problems though (?)
     // TODO: Handle this cleanly
-    if (node->parent)
+    if (node->parent.ptr)
     {
         mountpoint_strong_ref_t mp = inode_stack_top_mountpoint(&node->inodes);
         vnode_strong_ref_t root = vnode_dup_strong_ref(mp.ptr->ptr->root);

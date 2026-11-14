@@ -31,6 +31,7 @@ typedef struct struct_name##_counter \
 #define DEFINE_REFCOUNT_INC2(struct_name, create_params) \
 struct_name##_strong_ref_t struct_name##_create(create_params params);  \
 struct_name##_strong_ref_t struct_name##_weak_deref(struct_name##_weak_ref_t ref); \
+struct_name##_weak_ref_t struct_name##_weak_construct(struct_name##_strong_ref_t ref); \
 struct_name##_strong_ref_t struct_name##_dup_strong_ref(struct_name##_strong_ref_t ref); \
 void struct_name##_refdec(struct_name##_strong_ref_t* ref); \
 void struct_name##_delete_weak_ref(struct_name##_weak_ref_t* ref); \
@@ -64,6 +65,15 @@ struct_name##_strong_ref_t struct_name##_weak_deref(struct_name##_weak_ref_t ref
     } \
     release_spinlock_noint(&ref.ptr->lock, flags); \
     return (struct_name##_strong_ref_t){ ref.ptr }; \
+} \
+struct_name##_weak_ref_t struct_name##_weak_construct(struct_name##_strong_ref_t ref) \
+{ \
+    if (!ref.ptr) return (struct_name##_weak_ref_t){ NULL }; \
+    uint32_t flags = acquire_spinlock_noint(&ref.ptr->lock); \
+    ASSERT(ref.ptr->total >= 0); \
+    ref.ptr->total++; \
+    release_spinlock_noint(&ref.ptr->lock, flags); \
+    return (struct_name##_weak_ref_t){ ref.ptr }; \
 } \
 struct_name##_strong_ref_t struct_name##_dup_strong_ref(struct_name##_strong_ref_t ref) \
 { \

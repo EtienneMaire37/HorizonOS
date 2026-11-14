@@ -17,7 +17,7 @@ struct vnode
     inode_stack_t inodes;
 
     vnode_strong_ref_t children; // Owns a reference to each child
-    vnode_t *_Atomic next, *_Atomic parent; // Non owning references to other nodes
+    vnode_weak_ref_t next, parent; // Non owning references to other nodes
     // ! No "prev" as it would cause problems to make the system MT-safe and is not really useful
     
     spinlock_noint_t lock, exploration_lock;
