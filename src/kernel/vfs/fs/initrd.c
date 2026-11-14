@@ -37,7 +37,7 @@ ssize_t initrd_read(inode_strong_ref_t inode, void* buf, size_t count, off_t off
 {
     ASSERT(inode.ptr);
     if (offset < 0) return -EINVAL;
-    initrd_file_t* file = &initrd_files[*(size_t*)inode.ptr->fs_specific];
+    initrd_file_t* file = &initrd_files[*(size_t*)inode.ptr->ptr->fs_specific];
     size_t filesize =    S_ISLNK(file->st.st_mode) ? strlen(file->link) :
                         (S_ISREG(file->st.st_mode) ? (size_t)file->st.st_size : 0);
     if ((size_t)offset >= filesize)
@@ -66,9 +66,8 @@ int initrd_create(const char* name, vnode_strong_ref_t parent, struct stat* st, 
     return EROFS;
 }
 
-inode_strong_ref_t initrd_create_root_inode(mountpoint_t* mp)
+inode_strong_ref_t initrd_create_root_inode(mountpoint_strong_ref_t mp)
 {
-    mountpoint_strong_ref_t mp_ref = (mountpoint_strong_ref_t){ mp };
     struct stat st;
     st.st_atim = (struct timespec){ 0, 0 };
     st.st_ctim = (struct timespec){ 0, 0 };
@@ -85,8 +84,8 @@ inode_strong_ref_t initrd_create_root_inode(mountpoint_t* mp)
 
     st.st_size = 0;
 
-    inode_strong_ref_t inode = vfs_create_new_inode(&st, NULL, NULL, mp_ref, false, NULL, NULL);
+    inode_strong_ref_t inode = inode_create((inode_create_params_t){ &st, NULL, NULL, mp, false, NULL, NULL });
     if (!inode.ptr) return inode;
-    inode.ptr->st.st_nlink = 1;
+    inode.ptr->ptr->st.st_nlink = 1;
     return inode;
 }

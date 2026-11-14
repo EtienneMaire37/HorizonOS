@@ -20,7 +20,7 @@ struct mountpoint
     int busy;
 
     ino_t (*generate_ino)();
-    inode_strong_ref_t (*create_root_inode)(mountpoint_t*);
+    inode_strong_ref_t (*create_root_inode)(mountpoint_strong_ref_t);
 
     int (*explore)(vnode_strong_ref_t); 
     ssize_t (*read)(inode_strong_ref_t, void*, size_t, off_t); 

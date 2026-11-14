@@ -17,6 +17,8 @@
 #include "inode.h"
 #include "open_file_descriptor_vector.h"
 
+DEFINE_REFCOUNT_IMPL(open_file_descriptor, ___open_file_descriptor_create, ___open_file_descriptor_free, open_file_descriptor_create_params_t)
+
 ssize_t ofd_vnode_read(open_file_descriptor_t* ofd, void* buf, size_t bytes)
 {
     ASSERT(ofd);

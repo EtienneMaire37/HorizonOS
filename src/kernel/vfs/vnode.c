@@ -21,6 +21,8 @@
 #include <sys/stat.h>
 #include <limits.h>
 
+DEFINE_REFCOUNT_IMPL(vnode, ___vnode_create, ___vnode_free, vnode_create_params_t)
+
 vnode_strong_ref_t vfs_root_node = (vnode_strong_ref_t){ NULL };
 
 void vfs_create_root_node()
@@ -656,7 +658,7 @@ int vfs_mount(vnode_strong_ref_t ref, vnode_strong_ref_t dev, const char* fstype
     uint32_t flags2 = acquire_spinlock_noint(&ref.ptr->ptr->exploration_lock);
     vfs_unload_children_locked_exploration_locked(ref);
 
-    inode_strong_ref_t new_inode = mountpoint.ptr->ptr->create_root_inode(mountpoint.ptr->ptr);
+    inode_strong_ref_t new_inode = mountpoint.ptr->ptr->create_root_inode(mountpoint);
     
     inode_stack_push(&ref.ptr->ptr->inodes, new_inode);
     inode_delete_strong_ref(&new_inode);
