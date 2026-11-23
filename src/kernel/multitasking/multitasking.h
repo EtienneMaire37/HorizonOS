@@ -11,11 +11,9 @@ extern hashmap_t *pid_to_task_hashmap,
 
 extern uint8_t global_cpu_ticks;
 
-extern thread_t* running_tasks;
+extern thread_queue_t runnable_tasks;
 #define idle_task running_tasks
 extern _Atomic uint16_t task_count;
-
-extern uint64_t multitasking_counter;
 
 extern thread_t* current_task;
 extern bool multitasking_enabled;

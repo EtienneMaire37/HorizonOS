@@ -34,7 +34,7 @@ typedef struct
 
 DEFINE_REFCOUNT_INC2(open_file_descriptor, open_file_descriptor_create_params_t)
 
-typedef struct
+typedef struct open_file_descriptor_entry
 {
     int flags; // FD_CLOEXEC
     open_file_descriptor_strong_ref_t fd;

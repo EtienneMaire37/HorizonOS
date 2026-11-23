@@ -4,7 +4,7 @@
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <errno.h>
-#include "../multitasking/task.h"
+#include "../multitasking/thread_def.h"
 
 #define SC_ARG0()
 #define SC_ARG1(t1) \

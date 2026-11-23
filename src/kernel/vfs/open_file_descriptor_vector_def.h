@@ -2,7 +2,8 @@
 
 #include <stddef.h>
 #include "../multicore/spinlock.h"
-#include "open_file.h"
+
+typedef struct open_file_descriptor_entry open_file_descriptor_entry_t;
 
 typedef struct
 {

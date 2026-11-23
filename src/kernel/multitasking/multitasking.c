@@ -5,7 +5,7 @@
 #include "signal.h"
 #include "../fpu/fpu.h"
 #include "sigset.h"
-#include "task.h"
+#include "thread.h"
 #include "sched_lock.h"
 #include "loader.h"
 #include "../cpu/segbase.h"
@@ -18,10 +18,8 @@ hashmap_t* pid_to_children_tq_hashmap = NULL;
 
 uint8_t global_cpu_ticks = 0;
 
-thread_t* running_tasks = NULL;
+thread_queue_t runnable_tasks = TQ_INIT;
 _Atomic uint16_t task_count = 0;
-
-uint64_t multitasking_counter = TASK_SWITCH_DELAY;
 
 thread_t* current_task = NULL;
 bool multitasking_enabled = false;

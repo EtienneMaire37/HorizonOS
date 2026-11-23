@@ -1,5 +1,6 @@
-#include "task.h"
+#include "thread.h"
 #include "sched_lock.h"
+#include "thread_def.h"
 #include "vas.h"
 #include "../fpu/fpu.h"
 #include "../util/math.h"
@@ -16,70 +17,30 @@
 #include "../vfs/vnode.h"
 #include "../vfs/open_file_descriptor_vector.h"
 
+DEFINE_REFCOUNT_IMPL(thread, ___thread_create, ___thread_free, thread_create_params_t)
+
 const uint64_t task_rsp_offset = offsetof(thread_t, rsp);
 const uint64_t task_cr3_offset = offsetof(thread_t, cr3);
 
-thread_t* __task_create_empty()
-{
-    thread_t* task = (thread_t*)malloc(sizeof(thread_t));
-    if (!task) return NULL;
-
-    memset(task, 0, sizeof(*task));
-
-    task->_poll_tqs = LL_INIT;
-
-    task->sid = 0;
-    task->pid = -1;
-    task->ppid = -1;
-    task->pgid = -1;
-    __task_set_pid(task, task_generate_pid());
-    __task_set_pgid(task, task->pid);
-
-    task->ruid = task->euid = task->suid = 0;
-    task->rgid = task->egid = task->sgid = 0;
-
-    task->umask = S_IWGRP | S_IWOTH;
-
-    task->system_task = true;
-
-    task->fpu_state = fpu_state_create();
-
-    task->forked_pid = 0;    // is_being_forked = false
-
-    task->wait_pid = -1;
-
-    task->cwd = vnode_dup_strong_ref(vfs_root_node);
-
-    task->queue = NULL;
-
-    task->can_be_killed = true;
-
-    return task;
-}
-
-thread_t* task_create_empty()
-{
-    uint32_t flags = lock_scheduler();
-    thread_t* ret = __task_create_empty();
-    unlock_scheduler(flags);
-    return ret;
-}
-
-void __task_set_pgid(thread_t* task, pid_t pgid)
+void task_set_pgid(thread_t* task, pid_t pgid)
 {
     ASSERT(task);
+    uint32_t flags = acquire_spinlock_noint(&task->lock);
     if (task->pgid != -1)
-        __tq_hashmap_remove(pgid_to_tq_hashmap, task->pgid, task);
+        tq_hashmap_remove(pgid_to_tq_hashmap, task->pgid, task);
     task->pgid = pgid;
-    __tq_hashmap_push_back(pgid_to_tq_hashmap, task->pgid, task);
+    tq_hashmap_push_back(pgid_to_tq_hashmap, task->pgid, task);
+    release_spinlock_noint(&task->lock, flags);
 }
-void __task_set_pid(thread_t* task, pid_t pid)
+void task_set_pid(thread_t* task, pid_t pid)
 {
     ASSERT(task);
+    uint32_t flags = acquire_spinlock_noint(&task->lock);
     if (task->pid != -1)
         hashmap_remove_item(pid_to_task_hashmap, task->pid);
     task->pid = pid;
     hashmap_set_item(pid_to_task_hashmap, task->pid, task);
+    release_spinlock_noint(&task->lock, flags);
 }
 
 void task_destroy(thread_t* task)
@@ -282,27 +243,21 @@ uint64_t task_read_at_address_8b(thread_t* task, uint64_t address)
 void switch_task()
 {
     ASSERT(task_count > 0);
+    ASSERT(multitasking_enabled);
 
-    uint32_t flags;
-    bool did_lock_sched = !try_lock_scheduler(&flags);
-
-    if (!did_lock_sched || preempt_disable_depth)
+    uint32_t flags = acquire_spinlock_noint(&runnable_tasks.lock);
+    ASSERT(current_thread_item);
+    ll_item_t* next = current_thread_item->next;
+    bool do_context_switch = current_thread_item->data != next->data;
+    thread_t* old_task;
+    if (do_context_switch)
     {
-        if (did_lock_sched)
-            unlock_scheduler(flags);
-        queued_ts = true;
-        return;
+        old_task = current_thread_item->data;
+        current_thread_item = next;
     }
-
-
-    thread_t* next = __find_next_task();
-    unlock_scheduler(flags);
-
-    if (current_task != next)
+    release_spinlock_noint(&runnable_tasks.lock, flags);
+    if (do_context_switch)
     {
-        thread_t* old_task = current_task;
-        current_task = next;
-
         swapgs();
         // * Now IA32_GS_BASE_MSR contains the value it had before switching to kernel mode
 
@@ -314,6 +269,7 @@ void switch_task()
             fpu_save_state(old_task->fpu_state);
         }
 
+        thread_t* current_task = current_thread_item->data;
         context_switch(old_task, current_task, (current_task->ring == 0) ? KERNEL_DATA_SEGMENT : USER_DATA_SEGMENT);
 
         end_context_switch();

@@ -35,7 +35,8 @@ struct_name##_weak_ref_t struct_name##_weak_construct(struct_name##_strong_ref_t
 struct_name##_strong_ref_t struct_name##_dup_strong_ref(struct_name##_strong_ref_t ref); \
 void struct_name##_refdec(struct_name##_strong_ref_t* ref); \
 void struct_name##_delete_weak_ref(struct_name##_weak_ref_t* ref); \
-void struct_name##_delete_strong_ref(struct_name##_strong_ref_t* ref);
+void struct_name##_delete_strong_ref(struct_name##_strong_ref_t* ref); \
+bool struct_name##_compare_ref(struct_name##_strong_ref_t* ref1, struct_name##_strong_ref_t* ref2);
 #define DEFINE_REFCOUNT_IMPL(struct_name, struct_create, struct_free, create_params) \
 struct_name##_strong_ref_t struct_name##_create(create_params params)  \
 { \
@@ -127,4 +128,9 @@ void struct_name##_delete_strong_ref(struct_name##_strong_ref_t* ref) \
     if (!ref->ptr) return; \
     struct_name##_refdec(ref); \
     ref->ptr = NULL; \
+} \
+bool struct_name##_compare_ref(struct_name##_strong_ref_t* ref1, struct_name##_strong_ref_t* ref2) \
+{ \
+    if (!ref1 || !ref2) return false; \
+    return ref1->ptr == ref2->ptr; \
 }

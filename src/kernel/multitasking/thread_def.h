@@ -1,26 +1,34 @@
 #pragma once
 
-#include <signal.h>
+#include <sys/types.h>
 #include "../time/time.h"
-#include "../util/linked_list.h"
+#include "../vfs/vnode_ref.h"
 #include "../vfs/open_file_descriptor_vector_def.h"
+#include "tq_ll.h"
 
 #define THREAD_NAME_MAX 64
 #define NUM_SIGNALS     (SIGRTMAX + 1)
 
-typedef struct thread thread_t;
+typedef enum
+{
+    TS_RUNNABLE = 0,
+    TS_STOPPED,
+    TS_POLLING,
+    TS_BLOCKED,
+    TS_DEAD
+} thread_state_t;
 
-// TODO: Make task use a clean reference counted system, have more scheduler lock granularity and rename these files to thread.*!
-// XXX: DO THIS ASAP
-// NOTE: This is probably the most important thing to change rn!
 typedef struct thread
 {
+    spinlock_noint_t lock;
+    
     struct sigaction sig_act_array[NUM_SIGNALS];
     open_file_descriptor_vector_t open_file_table;
 
     char name[THREAD_NAME_MAX];
 
-    ll_t _poll_tqs;
+    tq_ptr_ll_t poll_tqs;
+    thread_state_t state;
 
     precise_time_t timeout_deadline;
 
@@ -62,11 +70,19 @@ typedef struct thread
     bool can_be_killed; // * Probably shouldn't kill tasks when in a critical section of the kernel
     bool waiting_for_kill;
     int waiting_for_kill_ret;
-
-    // * We still have to keep them here in the case
-    // * where the current process is blocked before context switching
-    thread_t *prev, *next;
 } thread_t;
+
+DEFINE_REFCOUNT_INC1(thread)
+
+typedef struct
+{
+    
+} thread_create_params_t;
+
+DEFINE_REFCOUNT_INC2(thread, thread_create_params_t)
+
+void ___thread_free(thread_strong_ref_t ofd);
+thread_t* ___thread_create(thread_create_params_t params);
 
 extern const uint64_t task_rsp_offset;
 extern const uint64_t task_cr3_offset;

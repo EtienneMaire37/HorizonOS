@@ -4,14 +4,13 @@
 #include "sched_lock.h"
 #include "thread_def.h"
 
-// !!! Assumes task queue is locked
 extern void context_switch(thread_t* old_tcb, thread_t* next_tcb, uint64_t ds);
 void end_context_switch();
 thread_t* __find_next_task();
 
 pid_t task_generate_pid();
-void __task_set_pid(thread_t* task, pid_t pid);
-void __task_set_pgid(thread_t* task, pid_t pgid);
+void task_set_pid(thread_t* task, pid_t pid);
+void task_set_pgid(thread_t* task, pid_t pgid);
 
 void task_write_at_address_1b(thread_t* task, uint64_t address, uint8_t value);
 void task_write_at_aligned_address_8b(thread_t* task, uint64_t address, uint64_t value);
@@ -23,8 +22,6 @@ uint64_t task_read_at_address_8b(thread_t* task, uint64_t address);
 void task_setup_stack(thread_t* task, uint64_t entry_point);
 void task_set_name(thread_t* task, const char* name);
 
-thread_t* task_create_empty();
-thread_t* __task_create_empty();
 void task_destroy(thread_t* task);
 void switch_task();
 void multitasking_init();

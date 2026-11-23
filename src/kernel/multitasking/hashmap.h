@@ -1,40 +1,52 @@
 #pragma once
 
-#include "../util/hashmap.h"
 #include "queue.h"
-
+#include "../util/hashmap.h"
+#include "../util/hash.h"
 #include <stdlib.h>
 
-static inline void __tq_hashmap_push_back(hashmap_t* hmp, uint64_t key, thread_t* thread)
+static inline void tq_hashmap_push_back(hashmap_t* hmp, uint64_t key, thread_strong_ref_t thread)
 {
-    if (!hmp) return;
+	ASSERT(hmp);
+	ll_t* ll = &hmp->data[hash64(key) % hmp->items];
+	uint32_t flags = acquire_spinlock_noint(&ll->lock);
+	ll_item_t* it = ll->first;
+	while (it)
+	{
+		hashmap_item_t* item = it->data;
+		if (item->key == key)
+		{
+            thread_queue_push_back(item->value, thread);
+			release_spinlock_noint(&ll->lock, flags);
+			return;
+		}
+		it = it->next;
+	}
+	release_spinlock_noint(&ll->lock, flags);
+    thread_queue_t* tq = malloc(sizeof(thread_queue_t));
+    *tq = TQ_INIT;
+    thread_queue_push_back(tq, thread);
+    hashmap_set_item(hmp, key, tq);
 
-    thread_queue_t* tq = hashmap_get_item(hmp, key);
-    if (!tq)
-    {
-        tq = malloc(sizeof(thread_queue_t));
-        *tq = TQ_INIT;
-        hashmap_set_item(hmp, key, tq);
-    }
-
-    __thread_queue_push_back(tq, thread);
 }
 
-static inline void __tq_hashmap_remove(hashmap_t* hmp, uint64_t key, thread_t* thread)
+static inline void tq_hashmap_remove(hashmap_t* hmp, uint64_t key, thread_strong_ref_t thread)
 {
-    if (!hmp) return;
-
-    thread_queue_t* tq = hashmap_get_item(hmp, key);
-    if (!tq || !*tq)
-        return;
-
-    ll_remove(tq, ll_find_item_by_data(tq, thread));
-
-    if (*tq == NULL)
-    {
-        hashmap_remove_item(hmp, key);
-        free(tq);
-    }
+	ll_t* ll = &hmp->data[hash64(key) % hmp->items];
+	uint32_t flags = acquire_spinlock_noint(&ll->lock);
+	ll_item_t* it = ll->first;
+	while (it)
+	{
+		hashmap_item_t* item = it->data;
+		if (item->key == key)
+		{
+            thread_queue_remove(item->value, thread);
+			release_spinlock_noint(&ll->lock, flags);
+			return;
+		}
+		it = it->next;
+	}
+	release_spinlock_noint(&ll->lock, flags);
 }
 
 static inline void tq_hashmap_log(hashmap_t* hmp)

@@ -1,71 +1,39 @@
 #include "hashmap.h"
+#include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
 #include "../util/assert.h"
-#include "../random/pcg.h"
-#include "../multitasking/multitasking.h"
+#include "hash.h"
+#include "ll.h"
 
 hashmap_t* hashmap_create(size_t cap)
 {
-    cap /= sizeof(ll_t);
-    cap *= sizeof(ll_t);
-
-    hashmap_t* hmp = (hashmap_t*)malloc(sizeof(hashmap_t));
+	size_t items = cap / sizeof(hashmap_item_t);
+    hashmap_t* hmp = (hashmap_t*)calloc(1, sizeof(hashmap_t) + items * sizeof(hashmap_item_t*));
     ASSERT(hmp);
-    hmp->items = cap / sizeof(ll_t);
-    hmp->data = (ll_t*)malloc(cap);
-    ASSERT(hmp->data);
-    memset(hmp->data, 0, cap);
+    hmp->items = items;
     return hmp;
 }
 
-void hashmap_destroy(hashmap_t* hmp)
-{
-    ASSERT(hmp);
-    for (size_t i = 0; i < hmp->items; i++)
-    {
-    	if (hmp->data[i])
-        {
-        	ll_item_t* it = hmp->data[i];
-        	do
-        	{
-        		free(it->data);
-        		it = it->next;
-        	} while (it != hmp->data[i]);
-        	ll_destroy(&hmp->data[i]);
-        }
-    }
-    free(hmp->data);
-    free(hmp);
-}
-
-static uint32_t hash64(uint64_t value)
-{
-	return pcg_hash(value & 0xffffffff) + pcg_hash((value & 0xffffffff) ^ (value >> 32));
-}
-
-void hashmap_set_item(hashmap_t* hmp, uint64_t key, void* value)
+void* hashmap_set_item(hashmap_t* hmp, uint64_t key, void* value)
 {
 	ASSERT(hmp);
 	ll_t* ll = &hmp->data[hash64(key) % hmp->items];
-	if (!*ll)
-		goto new_item;
-	else
+	uint32_t flags = acquire_spinlock_noint(&ll->lock);
+	ll_item_t* it = ll->first;
+	while (it)
 	{
-		ll_item_t* it = *ll;
-		do
+		if (((hashmap_item_t*)it->data)->key == key)
 		{
-			hashmap_item_t* item = (hashmap_item_t*)it->data;
-			if (item->key == key)
-			{
-				item->value = value;
-				return;
-			}
-			it = it->next;
-		} while(it != *ll);
-		goto new_item;
+			void* old = ((hashmap_item_t*)it->data)->value;
+			((hashmap_item_t*)it->data)->value = value;
+			release_spinlock_noint(&ll->lock, flags);
+			return old;
+		}
+		it = it->next;
 	}
-	return;
+	release_spinlock_noint(&ll->lock, flags);
+	goto new_item;
 
 new_item:
 	;
@@ -74,66 +42,29 @@ new_item:
 	item->key = key;
 	item->value = value;
 
-	ll_push_back(ll, item);
-}
-
-void hashmap_remove_item(hashmap_t* hmp, uint64_t key)
-{
-	ASSERT(hmp);
-	ll_t* ll = &hmp->data[hash64(key) % hmp->items];
-	if (!*ll)
-		return;
-	ll_item_t* it = *ll;
-	do
-	{
-		hashmap_item_t* item = (hashmap_item_t*)it->data;
-		if (item->key == key)
-		{
-			ll_item_t* to_remove = it;
-			ll_remove(ll, to_remove);
-			return;
-		}
-		it = it->next;
-	} while (it != *ll);
-}
-
-void* hashmap_get_item(hashmap_t* hmp, uint64_t key)
-{
-    ASSERT(hmp);
-	if (hmp->items == 0) return NULL;
-	ll_t* ll = &hmp->data[hash64(key) % hmp->items];
-	if (!*ll)
-		return NULL;
-	ll_item_t* it = *ll;
-	do
-	{
-		hashmap_item_t* item = (hashmap_item_t*)it->data;
-		if (!item) abort();
-		if (item->key == key)
-			return item->value;
-		it = it->next;
-	} while (it != *ll);
-
+	ll_push_front(ll, item);
 	return NULL;
 }
 
-void hashmap_log(hashmap_t* hmp)
+void* hashmap_remove_item(hashmap_t* hmp, uint64_t key)
 {
-	LOG(INFO, "{");
-	if (!hmp) goto end;
-	for (size_t i = 0; i < hmp->items; i++)
+	ASSERT(hmp);
+	ll_t* ll = &hmp->data[hash64(key) % hmp->items];
+	uint32_t flags = acquire_spinlock_noint(&ll->lock);
+	ll_item_t* it = ll->first;
+	while (it)
 	{
-		if (hmp->data[i])
+		hashmap_item_t* item = it->data;
+		if (item->key == key)
 		{
-			ll_item_t* it = hmp->data[i];
-			do
-			{
-				hashmap_item_t* item = (hashmap_item_t*)it->data;
-				LOG(INFO, "\t%#" PRIx64 ": %p,", item->key, item->value);
-				it = it->next;
-			} while (it != hmp->data[i]);
+			void* old = item->value;
+			__ll_remove(ll, item);
+			release_spinlock_noint(&ll->lock, flags);
+			return old;
 		}
+		it = it->next;
 	}
-end:
-	LOG(INFO, "}");
+	release_spinlock_noint(&ll->lock, flags);
+	return NULL;
 }
+

@@ -11,3 +11,7 @@ CompileFlags:
     - c
     - -std=gnu11
     - -ferror-limit=0
+---
+Diagnostics:
+  Suppress:
+    - illegal_initializer_type
