@@ -1,5 +1,5 @@
 #include <asm-generic/errno.h>
-#include <errno.h>
+#include <abi-bits/errno.h>
 #include <stdint.h>
 
 uint64_t syscall0_1(uint64_t calln)

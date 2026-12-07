@@ -1,13 +1,13 @@
-#include "explore.h"
-#include "flags.h"
-#include "inode_stack.h"
-#include "vnode.h"
-#include "mountpoint.h"
-#include "../multicore/spinlock.h"
+#include <explore.h>
+#include <flags.h>
+#include <vfs/inode_stack.h>
+#include <vnode.h>
+#include <mountpoint.h>
+#include <multicore/spinlock.h>
 #include <assert.h>
 #include <linux/limits.h>
 #include <sys/dir.h>
-#include <errno.h>
+#include <abi-bits/errno.h>
 
 int _vfs_explore(vnode_strong_ref_t ref, bool el)
 {

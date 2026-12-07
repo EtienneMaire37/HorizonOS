@@ -2,7 +2,7 @@
 #pragma GCC diagnostic ignored "-Wanalyzer-malloc-leak"
 
 #include "liballoc.h"
-#include "../kernel/debug/out.h"
+#include <debug/out.h>
 
 /**  Durand's Amazing Super Duper Memory functions.  */
 

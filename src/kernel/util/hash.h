@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../random/pcg.h"
+#include <random/pcg.h>
 
 static inline uint32_t hash64(uint64_t value)
 {

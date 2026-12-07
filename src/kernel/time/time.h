@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../multicore/spinlock.h"
+#include <multicore/spinlock.h>
 #include <stdint.h>
 
 typedef uint64_t precise_time_t;

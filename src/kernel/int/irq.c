@@ -1,14 +1,14 @@
-#include "irq.h"
+#include <irq.h>
 
-#include "../ps2/ps2.h"
-#include "../pic/apic.h"
-#include "../terminal/textio.h"
-#include "../multitasking/multitasking.h"
-#include "../pic/timer.h"
-#include "../cpu/tsc.h"
-#include "../util/lambda.h"
-#include "../multitasking/queue.h"
-#include "../vfs/open_file_descriptor_vector.h"
+#include <ps2/ps2.h>
+#include <pic/apic.h>
+#include <terminal/textio.h>
+#include <multitasking/multitasking.h>
+#include <pic/timer.h>
+#include <cpu/tsc.h>
+#include <util/lambda.h>
+#include <multitasking/queue.h>
+#include <vfs/open_file_descriptor_vector.h>
 
 void handle_apic_irq(interrupt_registers_t* registers)
 {

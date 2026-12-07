@@ -1,7 +1,7 @@
 #pragma once
 
-#include "ps2.h"
-#include "../io/keyboard.h"
+#include <ps2.h>
+#include <io/keyboard.h>
 
 extern uint8_t ps2_keyboard_state[256];
 extern uint8_t ps2_keyboard_state_e0[256];

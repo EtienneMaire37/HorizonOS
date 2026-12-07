@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vnode.h"
+#include <vnode.h>
 #include <stdbool.h>
 
 #define vfs_explore(node)    _vfs_explore(node, false)

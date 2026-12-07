@@ -2,9 +2,9 @@
 
 #include <stdatomic.h>
 #include <stdbool.h>
-#include "../cpu/registers.h"
-#include "../cpu/util.h"
-#include "../util/error.h"
+#include <cpu/registers.h>
+#include <cpu/util.h>
+#include <util/error.h>
 
 typedef struct
 {

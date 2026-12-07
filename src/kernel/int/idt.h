@@ -1,7 +1,7 @@
 #pragma once
 
 #include <stdint.h>
-#include "../cpu/util.h"
+#include <cpu/util.h>
 
 #define ISR_INTERRUPT_GATE_64   0b1110
 #define ISR_TRAP_GATE_64        0b1111

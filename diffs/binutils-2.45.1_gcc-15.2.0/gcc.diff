@@ -50,7 +50,6 @@ diff -uraN gcc-15.2.0/gcc/config/horizonos.h "gcc-15.2.0 copy/gcc/config/horizon
 +    builtin_assert ("system=unix");   \
 +    builtin_assert ("system=posix");   \
 +  } while(0);
-\ No newline at end of file
 diff -uraN gcc-15.2.0/gcc/config.gcc "gcc-15.2.0 copy/gcc/config.gcc"
 --- gcc-15.2.0/gcc/config.gcc	2025-08-08 08:51:40.435347488 +0200
 +++ "gcc-15.2.0 copy/gcc/config.gcc"	2026-01-17 20:38:53.487322342 +0100

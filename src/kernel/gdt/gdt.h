@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
-#include "../cpu/util.h"
+#include <cpu/util.h>
 
 struct gdt_decriptor
 {

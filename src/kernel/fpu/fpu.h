@@ -3,10 +3,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#include "../util/defs.h"
-#include "../cpu/registers.h"
-#include "../cpu/cpuid.h"
-#include "../debug/out.h"
+#include <util/defs.h>
+#include <cpu/registers.h>
+#include <cpu/cpuid.h>
+#include <debug/out.h>
 
 #define XSAVES      0
 #define XSAVEOPT    1

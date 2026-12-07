@@ -1,8 +1,8 @@
-#include "inode_stack.h"
-#include "inode.h"
-#include "mountpoint.h"
-#include "../util/assert.h"
-#include <errno.h>
+#include <vfs/inode_stack.h>
+#include <vfs/inode.h>
+#include <mountpoint.h>
+#include <util/assert.h>
+#include <abi-bits/errno.h>
 #include <stdlib.h>
 
 int inode_stack_push(inode_stack_t* stack, inode_strong_ref_t ref)

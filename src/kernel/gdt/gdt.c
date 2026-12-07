@@ -1,7 +1,7 @@
 #include <string.h>
-#include "gdt.h"
-#include "../multitasking/thread_def.h"
-#include "../util/assert.h"
+#include <gdt/gdt.h>
+#include <multitasking/addresses.h>
+#include <util/assert.h>
 
 uint64_t GDT[7];	// 5 + 2 for TSS
 struct tss_entry TSS;

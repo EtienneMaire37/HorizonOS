@@ -1,12 +1,12 @@
-#include "../debug/out.h"
+#include <debug/out.h>
 #include <string.h>
 #include <stdlib.h>
 #include <assert.h>
-#include "../paging/paging.h"
-#include "mmap.h"
-#include "page_frame_allocator.h"
-#include "../boot/limine.h"
-#include "../panic/panic.h"
+#include <paging/paging.h>
+#include <mmap.h>
+#include <page_frame_allocator.h>
+#include <boot/limine.h>
+#include <panic/panic.h>
 
 uint64_t usable_memory = 0;
 struct mem_block usable_memory_map[MAX_USABLE_MEMORY_BLOCKS];

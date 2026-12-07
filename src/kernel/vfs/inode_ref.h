@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../util/refcount.h"
-#include "mountpoint_ref.h"
+#include <util/refcount.h>
+#include <vfs/mountpoint_ref.h>
 #include <stdbool.h>
 #include <sys/types.h>
 

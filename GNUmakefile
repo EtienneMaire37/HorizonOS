@@ -2,17 +2,17 @@ export MAKE_DIR := $(strip $(shell dirname $(realpath $(lastword $(MAKEFILE_LIST
 
 export SYSROOT_DIR := ${MAKE_DIR}/root
 export TOOLCHAIN_DIR := ${MAKE_DIR}/hostoolchain
-export PATH := "${PATH}:${MAKE_DIR}/pkg-config:$(SYSROOT_DIR)/usr/bin:$(SYSROOT_DIR)/usr/include"
+export PATH := "${PATH}:${MAKE_DIR}/pkg-config:${SYSROOT_DIR}/usr/bin:${SYSROOT_DIR}/usr/include:${TOOLCHAIN_DIR}/usr/bin:${TOOLCHAIN_DIR}/usr/include"
 export PKG_CONFIG := x86_64-horizonos-pkg-config
 export PKG_CONFIG_FOR_BUILD := pkg-config
 export GNULIB_SRCDIR=${MAKE_DIR}/src/tasks/src/gnulib
 
 DATE := `date +"%Y-%m-%d"`
-CROSSLD := $(SYSROOT_DIR)/usr/bin/x86_64-horizonos-ld
-CROSSNM := $(SYSROOT_DIR)/usr/bin/x86_64-horizonos-nm
-CROSSAR := $(SYSROOT_DIR)/usr/bin/x86_64-horizonos-ar
-CROSSSTRIP := $(SYSROOT_DIR)/usr/bin/x86_64-horizonos-strip
-HOSGCC := $(SYSROOT_DIR)/usr/bin/x86_64-horizonos-gcc
+CROSSLD := $(TOOLCHAIN_DIR)/usr/bin/x86_64-horizonos-ld
+CROSSNM := $(TOOLCHAIN_DIR)/usr/bin/x86_64-horizonos-nm
+CROSSAR := $(TOOLCHAIN_DIR)/usr/bin/x86_64-horizonos-ar
+CROSSSTRIP := $(TOOLCHAIN_DIR)/usr/bin/x86_64-horizonos-strip
+HOSGCC := $(TOOLCHAIN_DIR)/usr/bin/x86_64-horizonos-gcc
 
 MAKE := make
 
@@ -72,19 +72,18 @@ $(MLIBC_STAMP): mlibc/src/* $(HOSGCC)
 
 	cd mlibc/mlibc && meson \
 		setup \
-		--cross-file=.cross_file \
+		--cross-file=../cross_file \
 		--prefix=/usr \
 		-Ddefault_library=shared \
 		build --reconfigure  -Dlinux_kernel_headers="../../linux-kernel-headers/usr/include"
 
-	cd mlibc/mlibc && DESTDIR=${TOOLCHAIN_DIR} ninja -C build install
-	cp -r ${TOOLCHAIN_DIR}/* ${SYSROOT_DIR} -f
+	cd mlibc/mlibc && DESTDIR=${SYSROOT_DIR} ninja -C build install
 	touch $@
 
 $(NCURSES_STAMP): $(MLIBC_STAMP) ncurses/ncurses-6.6/config.sub
-	cd ncurses/ncurses-6.6 && CC=x86_64-horizonos-gcc CC_FOR_BUILD=gcc ./configure --host=x86_64-horizonos --prefix=/usr $(GNU_FLAGS) --disable-widec
+	cd ncurses/ncurses-6.6 && CC=x86_64-horizonos-gcc CXX=x86_64-horizonos-g++ CC_FOR_BUILD=gcc ./configure --host=x86_64-horizonos --prefix=/usr --enable-overwrite --datadir=${SYSROOT_DIR}/usr/share --with-default-terminfo-dir=${SYSROOT_DIR}/usr/share/terminfo $(GNU_FLAGS) --disable-widec
 	cd ncurses/ncurses-6.6 && $(MAKE) -j$(nproc)
-	cd ncurses/ncurses-6.6 && $(MAKE) DESTDIR=${SYSROOT_DIR} -j$(nproc) install
+	cd ncurses/ncurses-6.6 && $(MAKE) DESTDIR="${SYSROOT_DIR}" -j$(nproc) install
 	touch $@
 
 bin/%.o: src/kernel/%.c src/kernel/link.ld limine/limine $(MLIBC_STAMP)
@@ -98,7 +97,7 @@ bin/%.o: src/kernel/%.c src/kernel/link.ld limine/limine $(MLIBC_STAMP)
 	-mgeneral-regs-only \
 	-DNDEBUG \
 	-Wno-unused-function -Wno-unused-variable -Wno-address-of-packed-member -Wno-format-zero-length \
-	${KERNEL_CFLAGS} -I limine-protocol/include
+	${KERNEL_CFLAGS} -I limine-protocol/include -I src/kernel
 bin/%.asm.o: src/kernel/%.asm src/kernel/link.ld $(MLIBC_STAMP)
 	mkdir -p $(dir $@)
 	nasm -f elf64 $< -o $@
@@ -107,7 +106,6 @@ $(KERNEL_ELF): $(KERNEL_OBJ) $(ASM_OBJ)
 	-o $@ \
 	$(KERNEL_OBJ) $(ASM_OBJ) \
 	-lgcc ${KERNEL_LDFLAGS}
-# 	$(CROSSSTRIP) $@
 
 run:	bios-run
 debug: 	bios-debug
@@ -153,7 +151,7 @@ horizonos.iso: $(shell find src/system -type f) $(MLIBC_STAMP) resources/pci.ids
 	cp src/tasks/bin/* bin/initrd_contents/bin/ -r
 	cp bin/initrd_contents/sbin/init src/tasks/bin/init
 
-	rsync -av --exclude 'x86_64-horizonos-*' ${SYSROOT_DIR}/usr/bin/* bin/initrd_contents/bin
+	cp -r ${SYSROOT_DIR}/usr/bin/* bin/initrd_contents/bin
 
 	rm -f bin/initrd_contents/bin/sh
 	ln -s bash bin/initrd_contents/bin/sh
@@ -207,8 +205,8 @@ $(GNULIB_DL_STAMP):
 
 $(COREUTILS_BUILD_STAMP):	$(COREUTILS_DL_STAMP) $(MLIBC_STAMP)
 	cd $(COREUTILS_DIR) && CC=x86_64-horizonos-gcc CC_FOR_BUILD=gcc ./configure --host=x86_64-horizonos --prefix=/usr $(GNU_FLAGS)
-	cd $(COREUTILS_DIR) && $(MAKE) CFLAGS="-Wno-error" -j$(nproc)
-	cd $(COREUTILS_DIR) && $(MAKE) DESTDIR=${SYSROOT_DIR} -j$(nproc) install
+	cd $(COREUTILS_DIR) && $(MAKE) -j$(nproc)
+	cd $(COREUTILS_DIR) && $(MAKE) DESTDIR="${SYSROOT_DIR}" -j$(nproc) install
 	touch $@
 
 $(COREUTILS_DL_STAMP): $(GNULIB_DL_STAMP)
@@ -224,7 +222,7 @@ $(COREUTILS_DL_STAMP): $(GNULIB_DL_STAMP)
 root/usr/bin/bash: $(BASH_DL_STAMP) $(NCURSES_STAMP) $(MLIBC_STAMP)
 	cd $(BASH_DIR) && CC=x86_64-horizonos-gcc CC_FOR_BUILD=gcc ./configure --host=x86_64-horizonos --prefix=/usr $(GNU_FLAGS) --without-bash-malloc --disable-nls --with-curses
 	cd $(BASH_DIR) && $(MAKE) -j$(nproc)
-	cd $(BASH_DIR) && $(MAKE) DESTDIR=${SYSROOT_DIR} -j$(nproc) install
+	cd $(BASH_DIR) && $(MAKE) DESTDIR="${SYSROOT_DIR}" -j$(nproc) install
 
 $(BASH_DL_STAMP):
 	rm -rf $(BASH_DIR)
@@ -237,7 +235,7 @@ $(BASH_DL_STAMP):
 $(LESS_BUILD_STAMP): $(LESS_DL_STAMP) $(MLIBC_STAMP) $(NCURSES_STAMP)
 	cd $(LESS_DIR) && CC=x86_64-horizonos-gcc CC_FOR_BUILD=gcc ./configure --host=x86_64-horizonos --prefix=/usr $(GNU_FLAGS)
 	cd $(LESS_DIR) && $(MAKE) -j$(nproc)
-	cd $(LESS_DIR) && $(MAKE) DESTDIR=${SYSROOT_DIR} -j$(nproc) install
+	cd $(LESS_DIR) && $(MAKE) DESTDIR="${SYSROOT_DIR}" -j$(nproc) install
 	touch $@
 
 $(LESS_DL_STAMP):
@@ -251,7 +249,7 @@ $(LESS_DL_STAMP):
 $(CMATRIX_BUILD_STAMP): $(CMATRIX_DL_STAMP) $(MLIBC_STAMP) $(NCURSES_STAMP)
 	cd $(CMATRIX_DIR) && CC=x86_64-horizonos-gcc CC_FOR_BUILD=gcc ./configure --host=x86_64-horizonos --prefix=/usr $(GNU_FLAGS)
 	cd $(CMATRIX_DIR) && $(MAKE) -j$(nproc)
-	cd $(CMATRIX_DIR) && $(MAKE) DESTDIR=${SYSROOT_DIR} -j$(nproc) install
+	cd $(CMATRIX_DIR) && $(MAKE) DESTDIR="${SYSROOT_DIR}" -j$(nproc) install
 	touch $@
 
 $(CMATRIX_DL_STAMP):
@@ -267,7 +265,7 @@ $(CMATRIX_DL_STAMP):
 $(GREP_BUILD_STAMP): $(GREP_DL_STAMP) $(MLIBC_STAMP)
 	cd $(GREP_DIR) && CC=x86_64-horizonos-gcc CC_FOR_BUILD=gcc ./configure --host=x86_64-horizonos --prefix=/usr $(GNU_FLAGS)
 	cd $(GREP_DIR) && $(MAKE) -j$(nproc) CFLAGS="-Wno-error"
-	cd $(GREP_DIR) && $(MAKE) DESTDIR=${SYSROOT_DIR} -j$(nproc) install
+	cd $(GREP_DIR) && $(MAKE) DESTDIR="${SYSROOT_DIR}" -j$(nproc) install
 	touch $@
 
 $(GREP_DL_STAMP): $(GNULIB_DL_STAMP)
@@ -308,6 +306,7 @@ clean-kernel:
 clean-userspace:
 	rm -rf src/tasks/bin/*
 	rm -rf src/libc/lib/*
+	rm -rf ncurses
 
 clean: clean-kernel clean-userspace
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../util/refcount.h"
+#include <util/refcount.h>
 
 typedef struct mountpoint mountpoint_t;
 

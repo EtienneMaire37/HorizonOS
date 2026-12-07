@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#include "../util/cfunc.h"
+#include <util/cfunc.h>
 
 typedef uint64_t physical_address_t;
 typedef uint64_t virtual_address_t;

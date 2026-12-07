@@ -3,8 +3,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#include "../cpu/msr.h"
-#include "defs.h"
+#include <cpu/msr.h>
+#include <pic/defs.h>
 
 // * xAPIC MMIO base
 extern volatile local_apic_registers_t* lapic;

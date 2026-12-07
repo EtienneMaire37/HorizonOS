@@ -1,10 +1,12 @@
-#include "hashmap.h"
+#include <hashmap.h>
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
-#include "../util/assert.h"
-#include "hash.h"
-#include "ll.h"
+#include <util/assert.h>
+#include <hash.h>
+#include <ll.h>
+
+DEFINE_LL_IMPL(hashmap_item, NULL, NULL, NULL)
 
 hashmap_t* hashmap_create(size_t cap)
 {

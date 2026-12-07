@@ -1,5 +1,5 @@
-#include "mountpoint.h"
-#include "mountpoint_ref.h"
+#include <mountpoint.h>
+#include <mountpoint_ref.h>
 #include <stdlib.h>
 
 DEFINE_REFCOUNT_IMPL(mountpoint, ___mountpoint_create, ___mountpoint_free, mountpoint_create_params_t)

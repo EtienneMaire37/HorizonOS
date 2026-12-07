@@ -1,7 +1,6 @@
-#include "virtual_memory_allocator.h"
-#include "../multitasking/task.h"
-#include "../cpu/memory.h"
-#include "page_frame_allocator.h"
+#include <virtual_memory_allocator.h>
+#include <cpu/memory.h>
+#include <page_frame_allocator.h>
 
 const uint64_t start = MAX_MEMORY; // 0x800000;
 bool vmm_initialized = false;

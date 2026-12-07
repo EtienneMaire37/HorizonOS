@@ -1,7 +1,7 @@
-#include "gdn.h"
+#include <gdn.h>
 
-#include "../multitasking/multitasking.h"
-#include "../debug/out.h"
+#include <multitasking/multitasking.h>
+#include <debug/out.h>
 #include <stdlib.h>
 
 uint32_t year_to_gdn(uint16_t year, bool* leap)

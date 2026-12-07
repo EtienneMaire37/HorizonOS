@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../cpu/cpuid.h"
+#include <cpu/cpuid.h>
 
 extern uint64_t tsc_cycles_per_second;
 extern uint64_t last_tsc;

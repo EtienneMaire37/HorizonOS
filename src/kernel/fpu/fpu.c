@@ -2,8 +2,8 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdbool.h>
-#include "fpu.h"
-#include "../util/error.h"
+#include <fpu.h>
+#include <util/error.h>
 
 int xsave_instruction = NO_FPU;
 
@@ -18,8 +18,8 @@ uint32_t xsave_area_size, xsave_area_pages;
 uint64_t fpu_state_component_bitmap = 0;
 bool xsave_supported = false, fxsave_supported = false;
 
-#include "../memalloc/page_frame_allocator.h"
-#include "../debug/out.h"
+#include <memalloc/page_frame_allocator.h>
+#include <debug/out.h>
 #include <assert.h>
 
 void fpu_init_defaults()

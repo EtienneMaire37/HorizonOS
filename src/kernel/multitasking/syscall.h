@@ -1,10 +1,11 @@
 #pragma once
 
-#include "../int/int.h"
+#include <abi-bits/errno.h>
+#include <int/int.h>
 #include <sys/wait.h>
 #include <fcntl.h>
-#include <errno.h>
-#include "../multitasking/thread_def.h"
+#include <stdbool.h>
+#include <paging/paging.h>
 
 #define SC_ARG0()
 #define SC_ARG1(t1) \
@@ -41,19 +42,23 @@
         sc_ret_errno = 0;
 
 #ifdef LOG_SYSCALLS
-#define SC_LOG(...)         do { LOG(TRACE, "[pid = %d] ", current_task->pid); CONTINUE_LOG(TRACE, __VA_ARGS__); } while (0)
+#define SC_LOG(...)         do { LOG(TRACE, "[pid = %d] ", current_thread->pid); CONTINUE_LOG(TRACE, __VA_ARGS__); } while (0)
 #else
 #define SC_LOG(fmt, ...)    {}
 #endif
 
-// TODO: Valide area including memory mapped io/files
-// ASAP: FIX THIS
-#define sc_validate_pointer(ptr)    if ((uintptr_t)ptr >= TASK_STACK_TOP_ADDRESS) \
-                                    { \
-                                        sc_ret_errno = EFAULT; \
-                                        break;    \
-                                    }
+static inline int sc_validate_range(void* ptr, size_t bytes)
+{
+    uintptr_t addr = (uintptr_t)ptr;
+    intptr_t offset = bytes;
+    if (addr >= CANONICAL_ADDRESS_HOLE_START || bytes >= CANONICAL_ADDRESS_HOLE_START
+        || addr + bytes >= CANONICAL_ADDRESS_HOLE_START)
+        return EFAULT;
+    return 0;
+}
 
-uint64_t c_syscall_handler(interrupt_registers_t* registers, void** return_address);
+#define sc_validate_ptr(ptr) sc_validate_range(ptr, sizeof(*ptr))
+
+extern void syscall_handler();
 
 void task_handle_signal_to_userspace(interrupt_registers_t* registers);

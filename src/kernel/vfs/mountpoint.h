@@ -1,9 +1,9 @@
 #pragma once
 
-#include "mountpoint_ref.h"
-#include "../multicore/spinlock.h"
-#include "vnode_ref.h"
-#include "inode_ref.h"
+#include <vfs/mountpoint_ref.h>
+#include <multicore/spinlock.h>
+#include <vfs/vnode_ref.h>
+#include <vfs/inode_ref.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 

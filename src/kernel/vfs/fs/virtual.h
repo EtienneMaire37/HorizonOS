@@ -1,7 +1,7 @@
 #pragma once
 
 #include <sys/stat.h>
-#include "../vnode.h"
+#include <vfs/vnode.h>
 
 ino_t virtfs_generate_ino();
 int virtfs_explore(vnode_strong_ref_t vnode);

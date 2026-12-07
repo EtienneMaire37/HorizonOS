@@ -1,10 +1,10 @@
 #include <stdint.h>
 #include <string.h>
-#include "defs.h"
+#include <defs.h>
 #include <stdbool.h>
 #include <limine.h>
-#include "../util/error.h"
-#include "../debug/out.h"
+#include <util/error.h>
+#include <debug/out.h>
 
 struct rsdp_table* rsdp;
 struct rsdt_table* rsdt;
@@ -16,9 +16,9 @@ struct madt_table* madt;
 acpi_revision_t acpi_revision = 0xff;
 uint32_t sdt_count;
 
-#include "../boot/limine.h"
-#include "tables.h"
-#include "../paging/paging.h"
+#include <boot/limine.h>
+#include <tables.h>
+#include <paging/paging.h>
 
 bool acpi_table_valid(void* table_address)
 {

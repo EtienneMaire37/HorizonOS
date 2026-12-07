@@ -1,5 +1,5 @@
-#include "psf.h"
-#include "../debug/out.h"
+#include <psf.h>
+#include <debug/out.h>
 
 uint32_t psf_get_glyph_width(psf_font_t* font)
 {

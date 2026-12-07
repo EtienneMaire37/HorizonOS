@@ -2,8 +2,8 @@
 
 #include <stddef.h>
 #include <ctype.h>
-#include "../debug/out.h"
-#include "../multitasking/multitasking.h"
+#include <debug/out.h>
+#include <multitasking/multitasking.h>
 
 static inline void hexdump(void* addr, size_t bytes)
 {

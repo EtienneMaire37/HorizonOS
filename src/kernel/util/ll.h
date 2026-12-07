@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "../multicore/spinlock.h"
+#include <multicore/spinlock.h>
 #include <stdlib.h>
 
 #define LL_INIT { NULL, SPINLOCK_NOINT_INIT }

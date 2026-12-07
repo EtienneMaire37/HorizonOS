@@ -1,9 +1,9 @@
 #pragma once
 
 #include <stddef.h>
-#include "inode_ref.h"
-#include "mountpoint_ref.h"
-#include "../multicore/spinlock.h"
+#include <vfs/inode_ref.h>
+#include <vfs/mountpoint_ref.h>
+#include <multicore/spinlock.h>
 
 typedef struct
 {

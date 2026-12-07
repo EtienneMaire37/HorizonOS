@@ -4,8 +4,8 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdbool.h>
-#include "../util/assert.h"
-#include "../multicore/spinlock.h"
+#include <util/assert.h>
+#include <multicore/spinlock.h>
 
 // Eg: DEFINE_REFCOUNT_INC1(teststruct)
 //     DEFINE_REFCOUNT_INC2(teststruct, __teststruct_create_params_t)

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../debug/out.h"
-#include "../int/int.h"
-#include "../cpu/segbase.h"
-#include "../util/defs.h"
+#include <debug/out.h>
+#include <int/int.h>
+#include <cpu/segbase.h>
+#include <util/defs.h>
 
 #define PANIC_INVALID           0
 #define PANIC_DEBUG             1

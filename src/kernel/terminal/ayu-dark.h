@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../graphics/color.h"
+#include <graphics/color.h>
 
 const srgb_t theme_colors[16] =
 {

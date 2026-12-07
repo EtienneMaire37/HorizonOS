@@ -2,8 +2,8 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "cpuid.h"
-#include "msr.h"
+#include <cpuid.h>
+#include <msr.h>
 
 extern uint8_t tcc_activation_temperature;
 extern bool temperature_sensor;

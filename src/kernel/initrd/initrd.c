@@ -1,7 +1,7 @@
-#include "initrd.h"
-#include "../debug/out.h"
-#include "../files/ustar.h"
-#include "../vfs/fs/initrd.h"
+#include <initrd.h>
+#include <debug/out.h>
+#include <files/ustar.h>
+#include <vfs/fs/initrd.h>
 
 #include <string.h>
 #include <stdlib.h>

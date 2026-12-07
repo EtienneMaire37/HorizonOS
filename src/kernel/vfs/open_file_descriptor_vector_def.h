@@ -1,7 +1,7 @@
 #pragma once
 
 #include <stddef.h>
-#include "../multicore/spinlock.h"
+#include <multicore/spinlock.h>
 
 typedef struct open_file_descriptor_entry open_file_descriptor_entry_t;
 

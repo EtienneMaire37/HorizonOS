@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../files/psf.h"
-#include "../boot/limine.h"
+#include <files/psf.h>
+#include <boot/limine.h>
 
 #include <stdlib.h>
 #include <stdbool.h>

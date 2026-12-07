@@ -1,11 +1,11 @@
-#include "panic.h"
-#include "../vga/constants.h"
-#include "../terminal/textio.h"
-#include "../util/math.h"
-#include "../multitasking/multitasking.h"
-#include "../paging/paging.h"
-#include "../memalloc/page_data.h"
-#include "../git/commit.h"
+#include <panic.h>
+#include <vga/constants.h>
+#include <terminal/textio.h>
+#include <util/math.h>
+#include <multitasking/multitasking.h>
+#include <paging/paging.h>
+#include <memalloc/page_data.h>
+#include <git/commit.h>
 #include <stdio.h>
 
 void print_kernel_symbol_name(uintptr_t rip, bool ttyout)
@@ -185,7 +185,7 @@ void __attribute__((noreturn)) kernel_panic_ex(interrupt_registers_t* registers,
     tty_set_color(FG_LIGHTGREEN, BG_BLACK);
 
     if (multitasking_enabled)
-        printf("Task : \"%s\" (pid = %d) | ring = %u\n\n", current_task->name, current_task->pid, current_task->ring);
+        printf("Task : \"%s\" (pid = %d) | ring = %u\n\n", current_thread->name, current_thread->pid, current_thread->ring);
 
     tty_set_color(FG_WHITE, BG_BLACK);
 

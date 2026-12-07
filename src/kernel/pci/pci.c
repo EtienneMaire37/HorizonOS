@@ -1,7 +1,7 @@
-#include "pci.h"
-#include "../util/math.h"
-#include "../io/io.h"
-#include "../debug/out.h"
+#include <pci.h>
+#include <util/math.h>
+#include <io/io.h>
+#include <debug/out.h>
 
 initrd_file_t* pci_ids = NULL;
 

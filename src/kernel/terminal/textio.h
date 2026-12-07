@@ -2,7 +2,7 @@
 
 #include <termios.h>
 #include <stdbool.h>
-#include "../files/psf.h"
+#include <files/psf.h>
 
 static inline bool is_printable_character(char c)
 {

@@ -4,15 +4,14 @@ bits 64
 extern task_rsp_offset
 extern task_cr3_offset
 
-; * void context_switch(thread_t* old_tcb, thread_t* next_tcb, uint64_t ds);
+; * void context_switch(thread_t* old_tcb, thread_t* next_tcb);
     ; $rdi = (uint64_t)old_tcb
     ; $rsi = (uint64_t)next_tcb
-    ; $rdx = ds
 global context_switch
 context_switch:
-; * If the callee wishes to use registers RBX, RSP, RBP, and R12–R15,
+; * "If the callee wishes to use registers RBX, RSP, RBP, and R12–R15,
 ; * it must restore their original values before returning control to the caller.
-; * All other registers must be saved by the caller if it wishes to preserve their values.
+; * All other registers must be saved by the caller if it wishes to preserve their values."
     push rbx
     push r12
     push r13
@@ -52,10 +51,5 @@ dont_save_context2:
     pop r13
     pop r12
     pop rbx
-
-    mov ds, dx
-    mov es, dx
-    mov fs, dx
-    mov gs, dx
 
     ret

@@ -6,8 +6,8 @@
 #include <stdbool.h>
 #include <abi-bits/errno.h>
 
-#include "../terminal/textio.h"
-#include "../debug/out.h"
+#include <terminal/textio.h>
+#include <debug/out.h>
 
 #define LM_NONE 0
 #define LM_L    1

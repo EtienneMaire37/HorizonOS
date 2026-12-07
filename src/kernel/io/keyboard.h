@@ -1,9 +1,9 @@
 #pragma once
 
-#include "../cpu/util.h"
-#include "../util/math.h"
+#include <cpu/util.h>
+#include <util/math.h>
 #include <termios.h>
-#include "../util/ring.h"
+#include <util/ring.h>
 
 typedef uint32_t utf32_char_t;
 

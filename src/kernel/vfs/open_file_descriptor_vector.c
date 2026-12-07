@@ -1,16 +1,16 @@
-#include "open_file_descriptor_vector.h"
-#include "../util/assert.h"
-#include "abi-bits/fcntl.h"
-#include "inode.h"
-#include "inode_stack.h"
-#include "../cpu/tsc.h"
-#include "open_file.h"
-#include "../multitasking/multitasking.h"
-#include "../multitasking/queue.h"
-#include "vnode.h"
-#include "../pic/timer.h"
-#include "vnode_ref.h"
-#include <errno.h>
+#include <vfs/open_file_descriptor_vector.h>
+#include <util/assert.h>
+#include <abi-bits/fcntl.h>
+#include <vfs/inode.h>
+#include <vfs/inode_stack.h>
+#include <cpu/tsc.h>
+#include <vfs/open_file.h>
+#include <multitasking/multitasking.h>
+#include <vfs/vnode.h>
+#include <debug/out.h>
+#include <pic/timer.h>
+#include <vfs/vnode_ref.h>
+#include <abi-bits/errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <fcntl.h>
@@ -153,7 +153,7 @@ int vfs_isatty_ofd(open_file_descriptor_t* ofd)
 
 int vfs_isatty(int fd)
 {
-    open_file_descriptor_entry_t entry = ofdv_get(&current_task->open_file_table, fd);
+    open_file_descriptor_entry_t entry = ofdv_get(&current_thread->open_file_table, fd);
     int ret = vfs_isatty_ofd(entry.fd.ptr->ptr);
     open_file_descriptor_delete_strong_ref(&entry.fd);
     return ret;
@@ -161,8 +161,8 @@ int vfs_isatty(int fd)
 
 int vfs_dup(int fd)
 {
-    open_file_descriptor_entry_t entry = ofdv_get(&current_task->open_file_table, fd);
-    int ret = ofdv_open(&current_task->open_file_table, entry);
+    open_file_descriptor_entry_t entry = ofdv_get(&current_thread->open_file_table, fd);
+    int ret = ofdv_open(&current_thread->open_file_table, entry);
     open_file_descriptor_delete_strong_ref(&entry.fd);
     return ret;
 }
@@ -170,112 +170,31 @@ int vfs_dup3(int oldfd, int newfd, int flags)
 {
     if (oldfd < 0 || newfd < 0) return EBADF;
     if (oldfd == newfd) return EINVAL;
-    open_file_descriptor_entry_t entry = ofdv_get(&current_task->open_file_table, oldfd);
+    open_file_descriptor_entry_t entry = ofdv_get(&current_thread->open_file_table, oldfd);
     if (!entry.fd.ptr) return EBADF;
-    uint32_t eflags = acquire_spinlock_noint(&current_task->open_file_table.lock);
+    uint32_t eflags = acquire_spinlock_noint(&current_thread->open_file_table.lock);
 
-    if ((size_t)newfd >= current_task->open_file_table.size)
+    if ((size_t)newfd >= current_thread->open_file_table.size)
     {
-        size_t oldsize = current_task->open_file_table.size;
+        size_t oldsize = current_thread->open_file_table.size;
         size_t newsize = newfd + 1;
-        current_task->open_file_table.size = newsize;
-        if (newsize > current_task->open_file_table.allocated)
+        current_thread->open_file_table.size = newsize;
+        if (newsize > current_thread->open_file_table.allocated)
         {
-            current_task->open_file_table.allocated = newsize * sizeof(open_file_descriptor_entry_t);
-            open_file_descriptor_entry_t* data = (open_file_descriptor_entry_t*)realloc(current_task->open_file_table.data, current_task->open_file_table.allocated);
-            if (!data) return (release_spinlock_noint(&current_task->open_file_table.lock, eflags), ENOMEM);
-            current_task->open_file_table.data = data;
+            current_thread->open_file_table.allocated = newsize * sizeof(open_file_descriptor_entry_t);
+            open_file_descriptor_entry_t* data = (open_file_descriptor_entry_t*)realloc(current_thread->open_file_table.data, current_thread->open_file_table.allocated);
+            if (!data) return (release_spinlock_noint(&current_thread->open_file_table.lock, eflags), ENOMEM);
+            current_thread->open_file_table.data = data;
         }
         for (size_t i = oldsize; i < newsize; i++)
-            current_task->open_file_table.data[i].fd.ptr = NULL;
+            current_thread->open_file_table.data[i].fd.ptr = NULL;
     }
 
-    open_file_descriptor_delete_strong_ref(&current_task->open_file_table.data[newfd].fd);
-    current_task->open_file_table.data[newfd].fd = open_file_descriptor_dup_strong_ref(entry.fd);
-    current_task->open_file_table.data[newfd].flags = flags & O_CLOEXEC ? FD_CLOEXEC : 0;
+    open_file_descriptor_delete_strong_ref(&current_thread->open_file_table.data[newfd].fd);
+    current_thread->open_file_table.data[newfd].fd = open_file_descriptor_dup_strong_ref(entry.fd);
+    current_thread->open_file_table.data[newfd].flags = flags & O_CLOEXEC ? FD_CLOEXEC : 0;
     
-    release_spinlock_noint(&current_task->open_file_table.lock, eflags);
+    release_spinlock_noint(&current_thread->open_file_table.lock, eflags);
     open_file_descriptor_delete_strong_ref(&entry.fd);
     return 0;
 }
-
-void __task_monitor_entry(thread_t* task, open_file_descriptor_t* entry)
-{
-    ASSERT(entry && task);
-    if (!vfs_isatty_ofd(entry))
-        __copy_task_to_thread_queue(&_waiting_for_stdin_tasks, task);
-    else
-    {
-        __copy_task_to_thread_queue(&entry->blocked_on_poll, task);
-        ll_push_back(&task->_poll_tqs, &entry->blocked_on_poll);
-    }
-}
-
-void __task_start_polling(thread_t* task, uint64_t timeout)
-{
-    current_task->timeout_deadline = timeout == NO_TIMEOUT ? NO_TIMEOUT : rdtsc() + timeout;
-    apic_timer_add_new_deadline(current_task->timeout_deadline);
-    __move_task_to_queue(&waiting_for_time_tasks, task);
-}
-
-void __task_stop_polling(thread_t* task)
-{
-    ll_item_t* it = task->_poll_tqs;
-    if (it)
-    {
-        do
-        {
-            ll_item_t* cur = it;
-            thread_queue_t* tq = cur->data;
-            ASSERT(tq);
-            it = it->next;
-            __thread_queue_remove(tq, ll_find_item_by_data(tq, task));
-            ll_remove(&task->_poll_tqs, cur);
-        } while (task->_poll_tqs && it != task->_poll_tqs);
-    }
-    __thread_queue_remove(&_waiting_for_stdin_tasks, ll_find_item_by_data(&_waiting_for_stdin_tasks, task));
-    if (task->queue == &waiting_for_time_tasks)
-        __move_task_to_queue(&running_tasks, task);
-    // else
-    //     ASSERT(task->queue == &dead_tasks || task->queue == &reapable_tasks);
-}
-
-bool __vfs_willblock(open_file_descriptor_t* entry, short events)
-{
-    ASSERT(events == POLLIN || events == POLLOUT);
-    switch (events)
-    {
-    case POLLIN:
-        if (!vfs_isatty_ofd(entry))
-        {
-            if (no_buffered_characters(keyboard_buffered_input_buffer))
-                return true;
-        }
-        // TODO: Implement pipes
-        // else if (vfs_isapipe(entry))
-        // {
-        //     if (entry->flags & O_NONBLOCK)
-        //         return false;
-        //     if ((entry->flags & O_ACCMODE) != O_RDONLY)
-        //         return false;
-        //     if (entry->file_data.pipe_data.other_end == -1)
-        //         return false;
-        //     return ring_no_buffered_bytes(*entry->file_data.pipe_data.buffer);
-        // }
-        break;
-    case POLLOUT:
-        FATAL("TODO: Implement write polling");
-        break;
-    default:
-        break;
-    }
-    return false;
-}
-int __vfs_hup(open_file_descriptor_t* entry)
-{
-    // return (__vfs_isapipe(entry) && entry->file_data.pipe_data.other_end == -1) ? POLLHUP : 0;
-    // XXX: TODO: Implement pipes
-    (void)entry;
-    return 0;
-}
-

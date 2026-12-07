@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../cpu/util.h"
+#include <cpu/util.h>
 
 struct mem_block
 {

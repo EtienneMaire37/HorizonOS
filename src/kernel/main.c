@@ -1,8 +1,10 @@
 #define _GNU_SOURCE
-#include "vfs/vnode.h"
-#include "vfs/fs/null.h"
-#include "vfs/fs/console.h"
-#include "memalloc/page_data.h"
+#include <multitasking/addresses.h>
+#include <multitasking/syscall.h>
+#include <vfs/vnode.h>
+#include <vfs/fs/null.h>
+#include <vfs/fs/console.h>
+#include <memalloc/page_data.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
@@ -12,25 +14,24 @@ void *kernel_start_ptr, *kernel_end_ptr;
 
 char** environ = NULL;
 
-#include "cpu/temp.h"
-#include "cpu/util.h"
-#include "pic/timer.h"
-#include "multitasking/sched_lock.h"
+#include <cpu/temp.h>
+#include <cpu/util.h>
+#include <pic/timer.h>
 
-#include "boot/limine.h"
+#include <boot/limine.h>
 
 #include <inttypes.h>
 #include <limits.h>
 
-#include "time/time.h"
+#include <time/time.h>
 
-#include "cpu/cpuid.h"
-#include "cpu/msr.h"
-#include "cpu/registers.h"
-#include "graphics/linear_framebuffer.h"
-#include "cpu/cpuid.h"
-#include "debug/out.h"
-#include "vga/constants.h"
+#include <cpu/cpuid.h>
+#include <cpu/msr.h>
+#include <cpu/registers.h>
+#include <graphics/linear_framebuffer.h>
+#include <cpu/cpuid.h>
+#include <debug/out.h>
+#include <vga/constants.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,32 +45,28 @@ char** environ = NULL;
 #include <fcntl.h>
 #include <dirent.h>
 
-#include "initrd/initrd.h"
-#include "cmos/rtc.h"
-#include "pic/apic.h"
+#include <initrd/initrd.h>
+#include <cmos/rtc.h>
+#include <pic/apic.h>
 
-#include "multitasking/task.h"
-#include "multitasking/loader.h"
-#include "terminal/textio.h"
-#include "paging/paging.h"
-#include "int/int.h"
-#include "memalloc/page_frame_allocator.h"
-#include "cpu/memory.h"
-#include "fpu/fpu.h"
-#include "gdt/gdt.h"
-#include "int/idt.h"
-#include "pic/pic.h"
-#include "pic/apic.h"
-#include "acpi/tables.h"
-#include "ps2/ps2.h"
-#include "ps2/keyboard.h"
-#include "pci/pci.h"
-#include "multitasking/startup_data.h"
-#include "cpu/segbase.h"
-#include "cpu/tsc.h"
-#include "multitasking/signal.h"
-#include "git/commit.h"
-#include "memalloc/virtual_memory_allocator.h"
+#include <terminal/textio.h>
+#include <paging/paging.h>
+#include <int/int.h>
+#include <memalloc/page_frame_allocator.h>
+#include <cpu/memory.h>
+#include <fpu/fpu.h>
+#include <gdt/gdt.h>
+#include <int/idt.h>
+#include <pic/pic.h>
+#include <pic/apic.h>
+#include <acpi/tables.h>
+#include <ps2/ps2.h>
+#include <ps2/keyboard.h>
+#include <pci/pci.h>
+#include <cpu/segbase.h>
+#include <cpu/tsc.h>
+#include <git/commit.h>
+#include <memalloc/virtual_memory_allocator.h>
 
 void _start()
 {
@@ -321,14 +318,14 @@ void _start()
             remap_range(global_cr3, ptr + PHYS_MAP_BASE, ptr, len >> 12, PG_SUPERVISOR, PG_READ_WRITE, cache);
         }
 
-        // * signal handler wrapper function
-        LOG(DEBUG, "Setting %#" PRIx64 "-%#" PRIx64 " as user accessible", (uint64_t)sighandler, (uint64_t)sighandler + 0x1000);
-        printf("Setting %#" PRIx64 "-%#" PRIx64 " as user accessible\n", (uint64_t)sighandler, (uint64_t)sighandler + 0x1000);
-        uint64_t addr_off = (uint64_t)virtual_to_physical(global_cr3, (uintptr_t)sighandler);
-        ASSERT(addr_off);
-        uint64_t paddr = addr_off - PHYS_MAP_BASE;
-        unmap_range(global_cr3, (uintptr_t)sighandler, 1);
-        remap_range(global_cr3, (uintptr_t)sighandler, paddr, 1, PG_USER, PG_READ_ONLY, CACHE_WB);
+        // // * signal handler wrapper function
+        // LOG(DEBUG, "Setting %#" PRIx64 "-%#" PRIx64 " as user accessible", (uint64_t)sighandler, (uint64_t)sighandler + 0x1000);
+        // printf("Setting %#" PRIx64 "-%#" PRIx64 " as user accessible\n", (uint64_t)sighandler, (uint64_t)sighandler + 0x1000);
+        // uint64_t addr_off = (uint64_t)virtual_to_physical(global_cr3, (uintptr_t)sighandler);
+        // ASSERT(addr_off);
+        // uint64_t paddr = addr_off - PHYS_MAP_BASE;
+        // unmap_range(global_cr3, (uintptr_t)sighandler, 1);
+        // remap_range(global_cr3, (uintptr_t)sighandler, paddr, 1, PG_USER, PG_READ_ONLY, CACHE_WB);
     }
 
     load_cr3((uint64_t)global_cr3 - PHYS_MAP_BASE);

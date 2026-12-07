@@ -1,6 +1,6 @@
-#include "time.h"
 #include <time.h>
-#include "../util/vector.h"
+#include <time.h>
+#include <util/vector.h>
 
 spinlock_noint_t time_lock = SPINLOCK_NOINT_INIT;
 
@@ -15,9 +15,9 @@ vector_u64_t sleep_queue = vector_u64_init;
 
 bool tpause_supported = false;
 
-#include "../cpu/util.h"
-#include "../cpu/tsc.h"
-#include "../pic/timer.h"
+#include <cpu/util.h>
+#include <cpu/tsc.h>
+#include <pic/timer.h>
 
 void ksleep(precise_time_t time)
 {

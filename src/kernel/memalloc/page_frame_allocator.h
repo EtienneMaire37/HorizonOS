@@ -1,10 +1,10 @@
 #pragma once
 
 #include <stdint.h>
-#include "../util/assert.h"
-#include "../cpu/util.h"
-#include "../util/units.h"
-#include "mmap.h"
+#include <util/assert.h>
+#include <cpu/util.h>
+#include <util/units.h>
+#include <mmap.h>
 
 #define MAX_MEMORY (64 * TB)
 

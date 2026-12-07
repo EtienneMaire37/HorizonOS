@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../multicore/spinlock.h"
+#include <multicore/spinlock.h>
 
 typedef struct
 {

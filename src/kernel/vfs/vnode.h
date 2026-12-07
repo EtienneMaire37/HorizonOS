@@ -5,10 +5,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "inode_stack.h"
-#include "flags.h"
-#include "vnode_ref.h"
-#include "inode_ref.h"
+#include <vfs/inode_stack.h>
+#include <vfs/flags.h>
+#include <vfs/vnode_ref.h>
+#include <vfs/inode_ref.h>
 
 struct vnode
 {

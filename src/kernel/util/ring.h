@@ -1,6 +1,6 @@
 #pragma  once
 
-#include "math.h"
+#include <math.h>
 #include <stddef.h>
 
 struct ring_buffer

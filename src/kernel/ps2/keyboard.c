@@ -1,11 +1,11 @@
 #include <sys/wait.h>
-#include "ps2.h"
-#include "keyboard.h"
-#include "../io/keyboard.h"
-#include "../debug/out.h"
-#include "../util/assert.h"
-#include "../multitasking/multitasking.h"
-#include "../terminal/textio.h"
+#include <ps2.h>
+#include <keyboard.h>
+#include <io/keyboard.h>
+#include <debug/out.h>
+#include <util/assert.h>
+#include <multitasking/multitasking.h>
+#include <terminal/textio.h>
 
 uint8_t ps2_keyboard_state[256] =
 {

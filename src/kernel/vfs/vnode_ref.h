@@ -1,7 +1,7 @@
 #pragma once
 
-#include "../util/refcount.h"
-#include "inode_ref.h"
+#include <util/refcount.h>
+#include <vfs/inode_ref.h>
 
 typedef struct vnode vnode_t;
 

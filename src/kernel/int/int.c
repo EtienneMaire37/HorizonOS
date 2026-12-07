@@ -1,4 +1,4 @@
-#include "../initrd/initrd.h"
+#include <initrd/initrd.h>
 #include <stddef.h>
 
 initrd_file_t* kernel_symbols_file = NULL;
@@ -6,15 +6,15 @@ initrd_file_t* kernel_symbols_file = NULL;
 #include <sys/wait.h>
 #include <stdio.h>
 
-#include "../multitasking/syscall.h"
-#include "int.h"
-#include "irq.h"
-#include "../pic/pic.h"
-#include "../gdt/gdt.h"
-#include "../multitasking/multitasking.h"
-#include "../panic/panic.h"
+#include <multitasking/syscall.h>
+#include <int.h>
+#include <irq.h>
+#include <pic/pic.h>
+#include <gdt/gdt.h>
+#include <multitasking/multitasking.h>
+#include <panic/panic.h>
 
-#define return_from_isr() { if (multitasking_enabled) { if (registers->cs != KERNEL_CODE_SEGMENT) task_handle_signal_to_userspace(registers); } task_exit_critical_section(current_task); return; }
+#define return_from_isr() { if (multitasking_enabled) { if (registers->cs != KERNEL_CODE_SEGMENT) task_handle_signal_to_userspace(registers); } task_exit_critical_section(current_thread); return; }
 
 void interrupt_handler(interrupt_registers_t* registers)
 {
@@ -27,7 +27,7 @@ void interrupt_handler(interrupt_registers_t* registers)
         return_from_isr();
     }
     
-    task_enter_critical_section(current_task);
+    task_enter_critical_section(current_thread);
 
     if (registers->interrupt_number < 32)       // * Fault
     {
@@ -36,7 +36,7 @@ void interrupt_handler(interrupt_registers_t* registers)
             registers->error_code, registers->cr2, registers->cr3, registers->rip
 
         if (multitasking_enabled)
-            LOG(WARNING, "[task \"%s\" (pid %u)]: ", current_task->name, current_task->pid);
+            LOG(WARNING, "[task \"%s\" (pid %u)]: ", current_thread->name, current_thread->pid);
 
         if (multitasking_enabled)
             CONTINUE_LOG(WARNING, EXCEPTION_LOG_DATA);
@@ -48,7 +48,7 @@ void interrupt_handler(interrupt_registers_t* registers)
 
         if (multitasking_enabled)
         {
-            if (current_task->system_task || task_count == 1 || !multitasking_enabled ||
+            if (current_thread->system_task || task_count == 1 || !multitasking_enabled ||
                 registers->interrupt_number == DOUBLE_FAULT || registers->interrupt_number == MACHINE_CHECK)
                 kernel_panic(registers);
             else
@@ -56,8 +56,8 @@ void interrupt_handler(interrupt_registers_t* registers)
                 print_stack_trace(registers->rip, registers->rbp, false);
                 int signum = get_signal_from_exception(registers);
                 uint32_t flags = lock_scheduler();
-                __task_send_signal(current_task, signum);
-                __kill_task(current_task, signum);
+                __task_send_signal(current_thread, signum);
+                __kill_task(current_thread, signum);
                 unlock_scheduler(flags);
                 kernel_panic(registers);
             }

@@ -1,9 +1,9 @@
 #pragma once
 
 #include <sys/stat.h>
-#include "../inode_ref.h"
-#include "../vnode_ref.h"
-#include "../mountpoint_ref.h"
+#include <vfs/inode_ref.h>
+#include <vfs/vnode_ref.h>
+#include <vfs/mountpoint_ref.h>
 #include <sys/types.h>
 
 ino_t initrd_generate_ino();

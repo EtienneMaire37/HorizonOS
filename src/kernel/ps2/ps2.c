@@ -1,12 +1,12 @@
-#include "ps2.h"
+#include <ps2.h>
 #include <stdint.h>
 #include <stdbool.h>
-#include "../time/time.h"
-#include "../io/io.h"
-#include "../debug/out.h"
-#include "keyboard.h"
-#include "../multitasking/multitasking.h"
-#include "../cpu/tsc.h"
+#include <time/time.h>
+#include <io/io.h>
+#include <debug/out.h>
+#include <keyboard.h>
+#include <multitasking/multitasking.h>
+#include <cpu/tsc.h>
 
 uint8_t ps2_device_1_type = PS2_DEVICE_UNKNOWN;
 uint8_t ps2_device_2_type = PS2_DEVICE_UNKNOWN;

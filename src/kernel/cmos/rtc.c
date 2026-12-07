@@ -1,11 +1,11 @@
-#include "rtc.h"
-#include "cmos.h"
-#include "../time/ktime.h"
-#include "../util/math.h"
-#include "../time/time.h"
-#include "../cpu/registers.h"
-#include "../time/gdn.h"
-#include "../util/assert.h"
+#include <rtc.h>
+#include <cmos.h>
+#include <time/ktime.h>
+#include <util/math.h>
+#include <time/time.h>
+#include <cpu/registers.h>
+#include <time/gdn.h>
+#include <util/assert.h>
 
 #include <stdbool.h>
 

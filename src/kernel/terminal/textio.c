@@ -1,7 +1,7 @@
-#include "../files/psf.h"
-#include "../vga/constants.h"
-#include "textio.h"
-#include "../util/assert.h"
+#include <files/psf.h>
+#include <vga/constants.h>
+#include <textio.h>
+#include <util/assert.h>
 #include <termios.h>
 #include <stdio.h>
 #include <string.h>
@@ -42,9 +42,9 @@ char tty_osc_buffer[TTY_OSC_BUFFER];
 int tty_osc_index = 0;
 bool tty_reading_operating_system_command = false, tty_reading_operating_system_command_string = false;
 
-#include "textio.h"
-#include "../vga/vga.h"
-#include "../graphics/linear_framebuffer.h"
+#include <textio.h>
+#include <vga/vga.h>
+#include <graphics/linear_framebuffer.h>
 
 static inline void __tty_set_cursor(uint32_t pos)
 {

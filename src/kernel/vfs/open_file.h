@@ -3,9 +3,8 @@
 #define _GNU_SOURCE
 #include <dirent.h>
 #include <sys/stat.h>
-#include "../multicore/spinlock.h"
-#include "vnode_ref.h"
-#include "../multitasking/queue_def.h"
+#include <multicore/spinlock.h>
+#include <vfs/vnode_ref.h>
 
 typedef struct open_file_descriptor open_file_descriptor_t;
 typedef struct open_file_descriptor
@@ -19,8 +18,8 @@ typedef struct open_file_descriptor
     ssize_t (*read)(open_file_descriptor_t*, void*, size_t); 
     ssize_t (*write)(open_file_descriptor_t*, void*, size_t);
 
-    thread_queue_t blocked_on_io;
-    thread_queue_t blocked_on_poll;
+    // thread_ll_t blocked_on_io;
+    // thread_ll_t blocked_on_poll;
 } open_file_descriptor_t;
 
 DEFINE_REFCOUNT_INC1(open_file_descriptor)

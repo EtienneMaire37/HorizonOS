@@ -1,10 +1,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "../cpu/util.h"
-#include "../cpu/registers.h"
-#include "../debug/out.h"
-#include "../panic/panic.h"
+#include <cpu/util.h>
+#include <cpu/registers.h>
+#include <debug/out.h>
+#include <panic/panic.h>
 
 void __attribute__((noreturn)) abort()
 {

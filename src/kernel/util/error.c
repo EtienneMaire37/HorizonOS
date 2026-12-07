@@ -1,5 +1,5 @@
-#include "error.h"
-#include "../debug/out.h"
+#include <error.h>
+#include <debug/out.h>
 #include <stdio.h>
 #include <string.h>
 

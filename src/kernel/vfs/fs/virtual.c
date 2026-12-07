@@ -1,7 +1,7 @@
-#include "virtual.h"
-#include "../inode.h"
-#include "../mountpoint.h"
-#include <errno.h>
+#include <vfs/fs/virtual.h>
+#include <vfs/inode.h>
+#include <vfs/mountpoint.h>
+#include <abi-bits/errno.h>
 #include <limits.h>
 #include <string.h>
 

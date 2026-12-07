@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../initrd/initrd.h"
+#include <initrd/initrd.h>
 
 #define PSF1_MODE512 0x01
 

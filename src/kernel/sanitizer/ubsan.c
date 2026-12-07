@@ -1,7 +1,7 @@
-#include "../debug/out.h"
+#include <debug/out.h>
 #include <stdint.h>
 #include <stdlib.h>
-#include "../cpu/util.h"
+#include <cpu/util.h>
 
 #define printlog(...) do { LOG(ERROR, __VA_ARGS__); printf(__VA_ARGS__); putchar('\n'); } while (0)
 

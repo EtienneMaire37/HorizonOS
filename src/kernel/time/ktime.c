@@ -1,7 +1,7 @@
-#include "ktime.h"
-#include "time.h"
+#include <ktime.h>
+#include <time.h>
 
-#include "../cpu/tsc.h"
+#include <cpu/tsc.h>
 
 // * Assumes time_lock is acquired
 void __resolve_time()

@@ -1,10 +1,10 @@
 #pragma once
 
-#include "../time/time.h"
-#include "../time/ktime.h"
-#include "../util/evaluate.h"
+#include <time/time.h>
+#include <time/ktime.h>
+#include <util/evaluate.h>
 
-#include "../io/io.h"
+#include <io/io.h>
 #include <stdbool.h>
 #include <inttypes.h>
 #include <stdio.h>

@@ -1,12 +1,13 @@
 #pragma once
 
-#include "../cpu/msr.h"
-#include "../cpu/cpuid.h"
+#include <cpu/msr.h>
+#include <cpu/cpuid.h>
 #include <stdint.h>
-#include <stdlib.h>
-#include "../cpu/util.h"
+#include <cpu/util.h>
 
 #include <stdbool.h>
+
+#define CANONICAL_ADDRESS_HOLE_START    0x800000000000
 
 extern uint64_t PHYS_MAP_BASE;
 
