@@ -1,6 +1,6 @@
-#include <page_data.h>
+#include <memalloc/page_data.h>
 #include <debug/out.h>
-#include <page_frame_allocator.h>
+#include <memalloc/page_frame_allocator.h>
 #include <paging/paging.h>
 #include <assert.h>
 #include <stdlib.h>

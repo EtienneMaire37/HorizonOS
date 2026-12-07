@@ -3,8 +3,8 @@
 #include <stdlib.h>
 #include <assert.h>
 #include <paging/paging.h>
-#include <mmap.h>
-#include <page_frame_allocator.h>
+#include <memalloc/mmap.h>
+#include <memalloc/page_frame_allocator.h>
 #include <boot/limine.h>
 #include <panic/panic.h>
 

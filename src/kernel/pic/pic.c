@@ -1,4 +1,4 @@
-#include <pic.h>
+#include <pic/pic.h>
 #include <io/io.h>
 
 void pic_send_eoi(uint8_t irq)

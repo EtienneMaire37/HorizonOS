@@ -1,4 +1,4 @@
-#include <defs.h>
+#include <pic/defs.h>
 #include <util/lambda.h>
 #include <multicore/spinlock.h>
 #include <debug/out.h>
@@ -9,7 +9,7 @@
 volatile local_apic_registers_t* lapic = NULL;
 spinlock_noint_t ioapic_lock = SPINLOCK_NOINT_INIT; // TODO: Implement a per I/O APIC lock
 
-#include <apic.h>
+#include <pic/apic.h>
 #include <acpi/tables.h>
 #include <paging/paging.h>
 #include <cpu/memory.h>

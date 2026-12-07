@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#include <defs.h>
+#include <acpi/defs.h>
 
 extern struct rsdp_table* rsdp;
 extern struct rsdt_table* rsdt;

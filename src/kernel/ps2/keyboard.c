@@ -1,6 +1,6 @@
 #include <sys/wait.h>
-#include <ps2.h>
-#include <keyboard.h>
+#include <ps2/ps2.h>
+#include <ps2/keyboard.h>
 #include <io/keyboard.h>
 #include <debug/out.h>
 #include <util/assert.h>

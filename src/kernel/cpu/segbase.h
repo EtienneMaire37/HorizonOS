@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include <msr.h>
+#include <cpu/msr.h>
 
 typedef struct __attribute__((packed))
 {
