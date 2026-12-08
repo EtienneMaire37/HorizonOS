@@ -1,10 +1,12 @@
 #define _GNU_SOURCE
+#include <multitasking/multitasking.h>
 #include <multitasking/addresses.h>
 #include <multitasking/syscall.h>
 #include <vfs/vnode.h>
 #include <vfs/fs/null.h>
 #include <vfs/fs/console.h>
 #include <memalloc/page_data.h>
+#include <multitasking/thread.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
@@ -677,16 +679,14 @@ void _start()
 
     LOG(TRACE, "Loading init task...");
 
-    startup_data_struct_t data = startup_data_init_from_command((char*[]){"/sbin/init", NULL}, (char*[]){NULL});
-    uint32_t flags = lock_scheduler();
-    thread_t* init_task = __multitasking_add_task_from_vfs("init", "/sbin/init", 3, true, &data, vfs_root_node);
-    unlock_scheduler(flags);
-    if (!init_task)
-    {
-        LOG(CRITICAL, "init task couldn't start");
-        printf("\x1b[31merror\x1b[0m: init task couldn't start\n");
-        abort();
-    }
+    // thread_ref_t init_task = run_user_task("init", "/sbin/init", 3, true, (char*[]){"/sbin/init", NULL}, (char*[]){NULL}, vfs_root_node);
+    // if (!init_task.ptr)
+    // {
+    //     LOG(CRITICAL, "init task couldn't start");
+    //     printf("\x1b[31merror\x1b[0m: init task couldn't start\n");
+    //     abort();
+    // }
+    // thread_delete_ref(&init_task);
 
     LOG(DEBUG, "Starting multitasking...");
     printf("Starting multitasking...\n\n");
@@ -696,5 +696,5 @@ void _start()
 
     multitasking_start();
 
-    FATAL("Fatal error");
+    FATAL("Couldn't context switch: Kernel is broken.");
 }

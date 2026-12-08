@@ -7,7 +7,7 @@
 #include <terminal/textio.h>
 #include <util/lambda.h>
 #include <assert.h>
-#include <keyboard.h>
+#include <io/keyboard.h>
 #include <multitasking/queue.h>
 #include <vfs/open_file_descriptor_vector.h>
 

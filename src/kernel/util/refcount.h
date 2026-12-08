@@ -7,6 +7,8 @@
 #include <util/assert.h>
 #include <multicore/spinlock.h>
 
+// TODO: Add deleted references to a list and then let a kernel thread free them
+
 // Eg: DEFINE_REFCOUNT_INC1(teststruct)
 //     DEFINE_REFCOUNT_INC2(teststruct, __teststruct_create_params_t)
 //     DEFINE_REFCOUNT_IMPL(teststruct, __teststruct_create, __teststruct_free, __teststruct_create_params_t)

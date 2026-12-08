@@ -1,10 +1,16 @@
 #pragma once
 
+#include <multitasking/queue.h>
 #include <multitasking/thread.h>
 
-extern thread_t* current_thread;
+extern thread_ref_t current_thread;
 
 // queues
-extern thread_t* runnable_threads_queue;
+extern thread_queue_t runnable_threads_queue;
 
-extern void context_switch(thread_t* old_tcb, thread_t* next_tcb);
+void multitasking_init();
+void multitasking_start();
+
+extern void ___context_switch_registers_and_vas(thread_t* old_tcb, thread_t* next_tcb);
+void context_switch(thread_t* old_tcb, thread_t* next_tcb);
+void switch_task();

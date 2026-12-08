@@ -1,8 +1,8 @@
-#include <explore.h>
-#include <flags.h>
+#include <vfs/explore.h>
+#include <vfs/flags.h>
 #include <vfs/inode_stack.h>
-#include <vnode.h>
-#include <mountpoint.h>
+#include <vfs/vnode.h>
+#include <vfs/mountpoint.h>
 #include <multicore/spinlock.h>
 #include <assert.h>
 #include <linux/limits.h>

@@ -1,4 +1,4 @@
-#include <rdev.h>
+#include <vfs/rdev.h>
 
 dev_t vfs_generate_rdev()
 {

@@ -4,11 +4,11 @@ bits 64
 extern task_rsp_offset
 extern task_cr3_offset
 
-; * void context_switch(thread_t* old_tcb, thread_t* next_tcb);
+; * void ___context_switch_registers_and_vas(thread_t* old_tcb, thread_t* next_tcb);
     ; $rdi = (uint64_t)old_tcb
     ; $rsi = (uint64_t)next_tcb
-global context_switch
-context_switch:
+global ___context_switch_registers_and_vas
+___context_switch_registers_and_vas:
 ; * "If the callee wishes to use registers RBX, RSP, RBP, and R12–R15,
 ; * it must restore their original values before returning control to the caller.
 ; * All other registers must be saved by the caller if it wishes to preserve their values."
@@ -24,23 +24,22 @@ context_switch:
     mov rbx, qword [rel task_rsp_offset]
     cmp rdi, 0
     je dont_save_context1
-    mov [rdi + rbx], rsp                ; rdi->rsp = $rsp
+    mov [rdi + rbx], rsp                ; ($rdi)->rsp = $rsp
 dont_save_context1:
-
-    mov rsp, [rsi + rbx]                ; $rsp = rsi->rsp
+    mov rsp, [rsi + rbx]                ; $rsp = ($rsi)->rsp
 
     mov rbx, qword [rel task_cr3_offset]
 
-    mov rcx, cr3
     cmp rdi, 0
     je dont_save_context2
-    mov [rdi + rbx], rcx
+    mov rcx, cr3
+    mov [rdi + rbx], rcx                ; ($rdi)->cr3 = $cr3
 dont_save_context2:
     mov rax, [rsi + rbx]
 
     cmp rax, rcx
     je .end
-    mov cr3, rax
+    mov cr3, rax                        ; $cr3 = ($rsi)->cr3
 
 .end:
     popfq

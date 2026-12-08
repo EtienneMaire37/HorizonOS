@@ -17,15 +17,20 @@ typedef struct thread
     // context switch related stuff
     uint64_t rsp, cr3;
     uint64_t fs_base, gs_base;
+    uint8_t* fpu_state;
 
     // other stuff
     open_file_descriptor_vector_t open_file_table;
 
-    // intrusive linked list
-    // NOTE: In this design, a task can (more like should really)
-    //       only be in a single linked list at a time
-    thread_t* next;
+    _Atomic int refcount;
 } thread_t;
+
+typedef struct
+{
+    _Atomic(thread_t*) ptr;
+} thread_ref_t;
 
 extern const uint64_t task_rsp_offset;
 extern const uint64_t task_cr3_offset;
+
+void thread_delete_ref(thread_ref_t* ref);

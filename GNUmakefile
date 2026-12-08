@@ -81,7 +81,7 @@ $(MLIBC_STAMP): mlibc/src/* $(HOSGCC)
 	touch $@
 
 $(NCURSES_STAMP): $(MLIBC_STAMP) ncurses/ncurses-6.6/config.sub
-	cd ncurses/ncurses-6.6 && CC=x86_64-horizonos-gcc CXX=x86_64-horizonos-g++ CC_FOR_BUILD=gcc ./configure --host=x86_64-horizonos --prefix=/usr --enable-overwrite --datadir=${SYSROOT_DIR}/usr/share --with-default-terminfo-dir=${SYSROOT_DIR}/usr/share/terminfo $(GNU_FLAGS) --disable-widec
+	cd ncurses/ncurses-6.6 && CC=x86_64-horizonos-gcc CXX=x86_64-horizonos-g++ CC_FOR_BUILD=gcc ./configure --host=x86_64-horizonos --prefix=/usr --enable-overwrite --datadir=/usr/share --with-default-terminfo-dir=/usr/share/terminfo $(GNU_FLAGS) --disable-widec
 	cd ncurses/ncurses-6.6 && $(MAKE) -j$(nproc)
 	cd ncurses/ncurses-6.6 && $(MAKE) DESTDIR="${SYSROOT_DIR}" -j$(nproc) install
 	touch $@

@@ -2,7 +2,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdbool.h>
-#include <fpu.h>
+#include <fpu/fpu.h>
 #include <util/error.h>
 
 int xsave_instruction = NO_FPU;
