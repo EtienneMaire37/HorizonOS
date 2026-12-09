@@ -1,6 +1,5 @@
-#include <ktime.h>
-#include <time.h>
-
+#include <time/ktime.h>
+#include <time/time.h>
 #include <cpu/tsc.h>
 
 // * Assumes time_lock is acquired

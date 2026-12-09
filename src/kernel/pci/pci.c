@@ -1,4 +1,4 @@
-#include <pci.h>
+#include <pci/pci.h>
 #include <util/math.h>
 #include <io/io.h>
 #include <debug/out.h>

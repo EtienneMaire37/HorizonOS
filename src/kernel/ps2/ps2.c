@@ -1,10 +1,10 @@
-#include <ps2.h>
+#include <ps2/ps2.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <time/time.h>
 #include <io/io.h>
 #include <debug/out.h>
-#include <keyboard.h>
+#include <ps2/keyboard.h>
 #include <multitasking/multitasking.h>
 #include <cpu/tsc.h>
 

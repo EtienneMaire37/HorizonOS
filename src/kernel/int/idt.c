@@ -1,4 +1,4 @@
-#include <idt.h>
+#include <int/idt.h>
 #include <pic/pic.h>
 #include <gdt/gdt.h>
 #include <util/assert.h>

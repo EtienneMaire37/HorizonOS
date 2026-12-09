@@ -1,4 +1,5 @@
 #include <string.h>
+#include <stdbool.h>
 
 int strcmp_slash(const char* str1, const char* str2)
 {

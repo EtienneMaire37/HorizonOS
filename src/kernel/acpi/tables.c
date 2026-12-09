@@ -1,6 +1,5 @@
 #include <stdint.h>
-#include <string.h>
-#include <defs.h>
+#include <acpi/defs.h>
 #include <stdbool.h>
 #include <limine.h>
 #include <util/error.h>
@@ -17,7 +16,7 @@ acpi_revision_t acpi_revision = 0xff;
 uint32_t sdt_count;
 
 #include <boot/limine.h>
-#include <tables.h>
+#include <acpi/tables.h>
 #include <paging/paging.h>
 
 bool acpi_table_valid(void* table_address)

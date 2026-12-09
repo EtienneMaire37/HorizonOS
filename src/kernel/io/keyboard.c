@@ -93,143 +93,147 @@ void __keyboard_handle_character(utf32_char_t character, virtual_key_t vk, struc
     // TODO: Implement PTYs and move all this out of the kernel
 
     ASSERT(sigint);
-    if (!multitasking_enabled) return;
-    if (get_buffered_characters(keyboard_input_buffer) >= keyboard_input_buffer.size - 1) return;
+    (void)character;
+    (void)vk;
+    (void)ts;
+    return;
+//     // if (!multitasking_enabled) return;
+//     if (get_buffered_characters(keyboard_input_buffer) >= keyboard_input_buffer.size - 1) return;
 
-    bool echo = (ts->c_lflag & ECHO) != 0;
-    bool raw = (ts->c_lflag & ICANON) == 0;
-    size_t noncanonical_read_minimum_count = ts->c_cc[VMIN];
-    int raw_timeout = ts->c_cc[VTIME];
+//     bool echo = (ts->c_lflag & ECHO) != 0;
+//     bool raw = (ts->c_lflag & ICANON) == 0;
+//     size_t noncanonical_read_minimum_count = ts->c_cc[VMIN];
+//     int raw_timeout = ts->c_cc[VTIME];
 
-    bool shift = keyboard_is_key_pressed(VK_LSHIFT) || keyboard_is_key_pressed(VK_RSHIFT);
-    bool ctrl = keyboard_is_key_pressed(VK_LCONTROL) || keyboard_is_key_pressed(VK_RCONTROL);
-    bool lalt = keyboard_is_key_pressed(VK_LALT);
-    bool meta = false;
+//     bool shift = keyboard_is_key_pressed(VK_LSHIFT) || keyboard_is_key_pressed(VK_RSHIFT);
+//     bool ctrl = keyboard_is_key_pressed(VK_LCONTROL) || keyboard_is_key_pressed(VK_RCONTROL);
+//     bool lalt = keyboard_is_key_pressed(VK_LALT);
+//     bool meta = false;
 
-//     if (ctrl && shift && utf32_to_bios_oem(character) == 'P')
-//     {
-//         LOG(TRACE, "%d tasks", task_count);
-//         LOG(TRACE, "current task: \"%s\" (pid %d)", current_thread->name, current_thread->pid);
+// //     if (ctrl && shift && utf32_to_bios_oem(character) == 'P')
+// //     {
+// //         LOG(TRACE, "%d tasks", task_count);
+// //         LOG(TRACE, "current task: \"%s\" (pid %d)", current_thread->name, current_thread->pid);
+// //         return;
+// //     }
+
+//     char ascii = utf32_to_bios_oem(character);
+//     if (!is_printable_character(ascii)
+//         && vk != VK_UP && vk != VK_RIGHT && vk != VK_DOWN && vk != VK_LEFT
+//         && vk != VK_HOME && vk != VK_END
+//         && vk != VK_INSERT && vk != VK_DELETE
+//         && vk != VK_PAGEUP && vk != VK_PAGEDOWN
+//         && ascii != '\n' && ascii != '\t' && ascii != '\b' && ascii != 0x1b
+//         )
 //         return;
+
+
+//     size_t num_characters = get_buffered_characters(keyboard_input_buffer);
+//     size_t max_characters = keyboard_input_buffer.size - 1;
+
+//     if (character == '\b')
+//     {
+//         if (ctrl)
+//         {
+//             if (lalt)
+//                 bufpri("\x1b");
+//             bufpri("%c", ('H' & 0x1f));
+//         }
+//         else if (!lalt)
+//         {
+//             if (raw)
+//             {
+//                 utf32_buffer_putchar(&keyboard_input_buffer, character);
+//                 if (echo) printf("\b \b");
+//             }
+//             else if (!no_buffered_characters(keyboard_input_buffer))
+//             {
+//                 if (echo) printf("\b \b");
+//                 utf32_buffer_unputchar(&keyboard_input_buffer);
+//             }
+//         }
+//     }
+//     else if (character >= 0x07 && character <= 0x0f)
+//     {
+//         utf32_buffer_putchar(&keyboard_input_buffer, character);
+//         if (echo) printf("%c", character);
+//     }
+//     else
+//     {
+//         char arrow_csi = tty_application_cursor_mode ? 'O' : '[';
+
+//         int modifier = 1 + shift + 2 * lalt + 4 * ctrl + 8 * meta;
+
+//         switch (vk)
+//         {
+//         case VK_UP:
+//             if (modifier != 1)  bufpri("\x1b%c1;%dA", arrow_csi, modifier);
+//             else                bufpri("\x1b%cA", arrow_csi);
+//             break;
+//         case VK_DOWN:
+//             if (modifier != 1)  bufpri("\x1b%c1;%dB", arrow_csi, modifier);
+//             else                bufpri("\x1b%cB", arrow_csi);
+//             break;
+//         case VK_RIGHT:
+//             if (modifier != 1)  bufpri("\x1b%c1;%dC", arrow_csi, modifier);
+//             else                bufpri("\x1b%cC", arrow_csi);
+//             break;
+//         case VK_LEFT:
+//             if (modifier != 1)  bufpri("\x1b%c1;%dD", arrow_csi, modifier);
+//             else                bufpri("\x1b%cD", arrow_csi);
+//             break;
+//         case VK_HOME:
+//             if (modifier != 1)  bufpri("\x1b[1;%dH", modifier);
+//             else                bufpri("\x1b[H");
+//             break;
+//         case VK_END:
+//             if (modifier != 1)  bufpri("\x1b[1;%dF", modifier);
+//             else                bufpri("\x1b[F");
+//             break;
+//         case VK_INSERT:
+//             if (modifier != 1)  bufpri("\x1b[2;%d~", modifier);
+//             else                bufpri("\x1b[2~");
+//             break;
+//         case VK_DELETE:
+//             if (modifier != 1)  bufpri("\x1b[3;%d~", modifier);
+//             else                bufpri("\x1b[3~");
+//             break;
+//         case VK_PAGEUP:
+//             if (modifier != 1)  bufpri("\x1b[5;%d~", modifier);
+//             else                bufpri("\x1b[5~");
+//             break;
+//         case VK_PAGEDOWN:
+//             if (modifier != 1)  bufpri("\x1b[6;%d~", modifier);
+//             else                bufpri("\x1b[6~");
+//             break;
+//         default:
+//             if (ascii)
+//             {
+//                 if (lalt)
+//                     bufpri("\x1b");
+//                 bufpri("%c", ctrl && (character >= 0x20) ? (character & 0x1f) : character);
+//                 if (ctrl && ((character & 0x1f) == 3))
+//                 {
+//                     utf32_buffer_clear(&keyboard_input_buffer);
+//                     *sigint = true;
+//                 }
+//             }
+//         }
+//     }
+//     if (*sigint || (character == '\n' || character == tty_ts.c_cc[VEOF]) || (raw && get_buffered_characters(keyboard_input_buffer) >= noncanonical_read_minimum_count))   // * EOL or EOF
+//     {
+//         ASSERT(keyboard_buffered_input_buffer.size == keyboard_input_buffer.size);
+//         memcpy(keyboard_buffered_input_buffer.characters, keyboard_input_buffer.characters, keyboard_input_buffer.size);
+//         keyboard_buffered_input_buffer.get_index = keyboard_input_buffer.get_index;
+//         keyboard_buffered_input_buffer.put_index = keyboard_input_buffer.put_index;
+//         keyboard_input_buffer.get_index = keyboard_input_buffer.put_index = 0;
+//         uint32_t flags = lock_scheduler();
+//         __run_it_on_queue(&_waiting_for_stdin_tasks, lambda(void, (thread_t* task)
+//         {
+//             __task_stop_polling(task);
+//         }));
+//         unlock_scheduler(flags);
 //     }
 
-    char ascii = utf32_to_bios_oem(character);
-    if (!is_printable_character(ascii)
-        && vk != VK_UP && vk != VK_RIGHT && vk != VK_DOWN && vk != VK_LEFT
-        && vk != VK_HOME && vk != VK_END
-        && vk != VK_INSERT && vk != VK_DELETE
-        && vk != VK_PAGEUP && vk != VK_PAGEDOWN
-        && ascii != '\n' && ascii != '\t' && ascii != '\b' && ascii != 0x1b
-        )
-        return;
-
-
-    size_t num_characters = get_buffered_characters(keyboard_input_buffer);
-    size_t max_characters = keyboard_input_buffer.size - 1;
-
-    if (character == '\b')
-    {
-        if (ctrl)
-        {
-            if (lalt)
-                bufpri("\x1b");
-            bufpri("%c", ('H' & 0x1f));
-        }
-        else if (!lalt)
-        {
-            if (raw)
-            {
-                utf32_buffer_putchar(&keyboard_input_buffer, character);
-                if (echo) printf("\b \b");
-            }
-            else if (!no_buffered_characters(keyboard_input_buffer))
-            {
-                if (echo) printf("\b \b");
-                utf32_buffer_unputchar(&keyboard_input_buffer);
-            }
-        }
-    }
-    else if (character >= 0x07 && character <= 0x0f)
-    {
-        utf32_buffer_putchar(&keyboard_input_buffer, character);
-        if (echo) printf("%c", character);
-    }
-    else
-    {
-        char arrow_csi = tty_application_cursor_mode ? 'O' : '[';
-
-        int modifier = 1 + shift + 2 * lalt + 4 * ctrl + 8 * meta;
-
-        switch (vk)
-        {
-        case VK_UP:
-            if (modifier != 1)  bufpri("\x1b%c1;%dA", arrow_csi, modifier);
-            else                bufpri("\x1b%cA", arrow_csi);
-            break;
-        case VK_DOWN:
-            if (modifier != 1)  bufpri("\x1b%c1;%dB", arrow_csi, modifier);
-            else                bufpri("\x1b%cB", arrow_csi);
-            break;
-        case VK_RIGHT:
-            if (modifier != 1)  bufpri("\x1b%c1;%dC", arrow_csi, modifier);
-            else                bufpri("\x1b%cC", arrow_csi);
-            break;
-        case VK_LEFT:
-            if (modifier != 1)  bufpri("\x1b%c1;%dD", arrow_csi, modifier);
-            else                bufpri("\x1b%cD", arrow_csi);
-            break;
-        case VK_HOME:
-            if (modifier != 1)  bufpri("\x1b[1;%dH", modifier);
-            else                bufpri("\x1b[H");
-            break;
-        case VK_END:
-            if (modifier != 1)  bufpri("\x1b[1;%dF", modifier);
-            else                bufpri("\x1b[F");
-            break;
-        case VK_INSERT:
-            if (modifier != 1)  bufpri("\x1b[2;%d~", modifier);
-            else                bufpri("\x1b[2~");
-            break;
-        case VK_DELETE:
-            if (modifier != 1)  bufpri("\x1b[3;%d~", modifier);
-            else                bufpri("\x1b[3~");
-            break;
-        case VK_PAGEUP:
-            if (modifier != 1)  bufpri("\x1b[5;%d~", modifier);
-            else                bufpri("\x1b[5~");
-            break;
-        case VK_PAGEDOWN:
-            if (modifier != 1)  bufpri("\x1b[6;%d~", modifier);
-            else                bufpri("\x1b[6~");
-            break;
-        default:
-            if (ascii)
-            {
-                if (lalt)
-                    bufpri("\x1b");
-                bufpri("%c", ctrl && (character >= 0x20) ? (character & 0x1f) : character);
-                if (ctrl && ((character & 0x1f) == 3))
-                {
-                    utf32_buffer_clear(&keyboard_input_buffer);
-                    *sigint = true;
-                }
-            }
-        }
-    }
-    if (*sigint || (character == '\n' || character == tty_ts.c_cc[VEOF]) || (raw && get_buffered_characters(keyboard_input_buffer) >= noncanonical_read_minimum_count))   // * EOL or EOF
-    {
-        ASSERT(keyboard_buffered_input_buffer.size == keyboard_input_buffer.size);
-        memcpy(keyboard_buffered_input_buffer.characters, keyboard_input_buffer.characters, keyboard_input_buffer.size);
-        keyboard_buffered_input_buffer.get_index = keyboard_input_buffer.get_index;
-        keyboard_buffered_input_buffer.put_index = keyboard_input_buffer.put_index;
-        keyboard_input_buffer.get_index = keyboard_input_buffer.put_index = 0;
-        uint32_t flags = lock_scheduler();
-        __run_it_on_queue(&_waiting_for_stdin_tasks, lambda(void, (thread_t* task)
-        {
-            __task_stop_polling(task);
-        }));
-        unlock_scheduler(flags);
-    }
-
-    fflush(stdout);
+//     fflush(stdout);
 }

@@ -1,5 +1,5 @@
 #pragma once
 
-#include <int.h>
+#include <int/int.h>
 
 void handle_apic_irq(interrupt_registers_t* registers);

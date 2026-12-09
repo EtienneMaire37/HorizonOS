@@ -1,21 +1,20 @@
-#include <open_file.h>
+#include <vfs/open_file.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <fcntl.h>
 #include <abi-bits/errno.h>
 #include <threads.h>
 #include <dirent.h>
-#include <explore.h>
+#include <vfs/explore.h>
 #include <vfs/inode_stack.h>
-#include <mountpoint.h>
-#include <vnode.h>
-#include <vnode_ref.h>
+#include <vfs/mountpoint.h>
+#include <vfs/vnode.h>
 #include <multicore/spinlock.h>
 #include <util/assert.h>
 #include <multitasking/queue.h>
 #include <util/lambda.h>
 #include <vfs/inode.h>
-#include <open_file_descriptor_vector.h>
+#include <vfs/open_file_descriptor_vector.h>
 
 DEFINE_REFCOUNT_IMPL(open_file_descriptor, ___open_file_descriptor_create, ___open_file_descriptor_free, open_file_descriptor_create_params_t)
 
@@ -94,15 +93,7 @@ void ___open_file_descriptor_free(open_file_descriptor_strong_ref_t _ofd)
         }
         vnode_delete_strong_ref(&ofd->vnode);
     }
-    uint32_t flags = lock_scheduler();
-    __move_all_tasks_to_running_queue(&ofd->blocked_on_io);
-    __run_it_on_queue(&ofd->blocked_on_poll, lambda(void, (thread_t* thread)
-    {
-        ll_remove(&thread->_poll_tqs, ll_find_item_by_data(&thread->_poll_tqs, &ofd->blocked_on_poll));
-        __task_stop_polling(thread);
-    }));
-    __remove_all_tasks_from_queue(&ofd->blocked_on_poll);    free(ofd);
-    unlock_scheduler(flags);
+    // TODO: Handle blocked tasks
     free(ofd);
 }
 

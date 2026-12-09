@@ -7,7 +7,7 @@
 
 void __assert_fail(const char* assertion, const char* file, unsigned int line, const char* function)
 {
-    pid_t pid = multitasking_enabled ? current_thread->pid : -1;
+    pid_t pid = -1; // multitasking_enabled ? current_thread->pid : -1;
     if (function && function[0])
     {
         printf("[pid = %d] %s:%u: %s%sAssertion `%s` failed.\n",

@@ -1,5 +1,5 @@
-#include <rtc.h>
-#include <cmos.h>
+#include <cmos/rtc.h>
+#include <cmos/cmos.h>
 #include <time/ktime.h>
 #include <util/math.h>
 #include <time/time.h>

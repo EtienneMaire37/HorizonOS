@@ -1,3 +1,5 @@
+#include <io/keyboard.h>
+#include <terminal/textio.h>
 #include <cpu/registers.h>
 #include <cpu/segbase.h>
 #include <fpu/fpu.h>
@@ -53,7 +55,8 @@ void switch_task()
 
 void multitasking_init()
 {
-    
+    utf32_buffer_init(&keyboard_input_buffer);
+    utf32_buffer_init(&keyboard_buffered_input_buffer);
 }
 void multitasking_start()
 {

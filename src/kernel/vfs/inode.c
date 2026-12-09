@@ -1,6 +1,6 @@
 #include <stdlib.h>
 #include <vfs/inode_ref.h>
-#include <mountpoint.h>
+#include <vfs/mountpoint.h>
 #include <vfs/inode.h>
 
 DEFINE_REFCOUNT_IMPL(inode, ___inode_create, ___inode_free, inode_create_params_t)

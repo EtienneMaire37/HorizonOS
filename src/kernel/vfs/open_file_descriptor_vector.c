@@ -153,7 +153,7 @@ int vfs_isatty_ofd(open_file_descriptor_t* ofd)
 
 int vfs_isatty(int fd)
 {
-    open_file_descriptor_entry_t entry = ofdv_get(&current_thread->open_file_table, fd);
+    open_file_descriptor_entry_t entry = ofdv_get(&current_thread.ptr->open_file_table, fd);
     int ret = vfs_isatty_ofd(entry.fd.ptr->ptr);
     open_file_descriptor_delete_strong_ref(&entry.fd);
     return ret;
@@ -161,8 +161,8 @@ int vfs_isatty(int fd)
 
 int vfs_dup(int fd)
 {
-    open_file_descriptor_entry_t entry = ofdv_get(&current_thread->open_file_table, fd);
-    int ret = ofdv_open(&current_thread->open_file_table, entry);
+    open_file_descriptor_entry_t entry = ofdv_get(&current_thread.ptr->open_file_table, fd);
+    int ret = ofdv_open(&current_thread.ptr->open_file_table, entry);
     open_file_descriptor_delete_strong_ref(&entry.fd);
     return ret;
 }
@@ -170,31 +170,31 @@ int vfs_dup3(int oldfd, int newfd, int flags)
 {
     if (oldfd < 0 || newfd < 0) return EBADF;
     if (oldfd == newfd) return EINVAL;
-    open_file_descriptor_entry_t entry = ofdv_get(&current_thread->open_file_table, oldfd);
+    open_file_descriptor_entry_t entry = ofdv_get(&current_thread.ptr->open_file_table, oldfd);
     if (!entry.fd.ptr) return EBADF;
-    uint32_t eflags = acquire_spinlock_noint(&current_thread->open_file_table.lock);
+    uint32_t eflags = acquire_spinlock_noint(&current_thread.ptr->open_file_table.lock);
 
-    if ((size_t)newfd >= current_thread->open_file_table.size)
+    if ((size_t)newfd >= current_thread.ptr->open_file_table.size)
     {
-        size_t oldsize = current_thread->open_file_table.size;
+        size_t oldsize = current_thread.ptr->open_file_table.size;
         size_t newsize = newfd + 1;
-        current_thread->open_file_table.size = newsize;
-        if (newsize > current_thread->open_file_table.allocated)
+        current_thread.ptr->open_file_table.size = newsize;
+        if (newsize > current_thread.ptr->open_file_table.allocated)
         {
-            current_thread->open_file_table.allocated = newsize * sizeof(open_file_descriptor_entry_t);
-            open_file_descriptor_entry_t* data = (open_file_descriptor_entry_t*)realloc(current_thread->open_file_table.data, current_thread->open_file_table.allocated);
-            if (!data) return (release_spinlock_noint(&current_thread->open_file_table.lock, eflags), ENOMEM);
-            current_thread->open_file_table.data = data;
+            current_thread.ptr->open_file_table.allocated = newsize * sizeof(open_file_descriptor_entry_t);
+            open_file_descriptor_entry_t* data = (open_file_descriptor_entry_t*)realloc(current_thread.ptr->open_file_table.data, current_thread.ptr->open_file_table.allocated);
+            if (!data) return (release_spinlock_noint(&current_thread.ptr->open_file_table.lock, eflags), ENOMEM);
+            current_thread.ptr->open_file_table.data = data;
         }
         for (size_t i = oldsize; i < newsize; i++)
-            current_thread->open_file_table.data[i].fd.ptr = NULL;
+            current_thread.ptr->open_file_table.data[i].fd.ptr = NULL;
     }
 
-    open_file_descriptor_delete_strong_ref(&current_thread->open_file_table.data[newfd].fd);
-    current_thread->open_file_table.data[newfd].fd = open_file_descriptor_dup_strong_ref(entry.fd);
-    current_thread->open_file_table.data[newfd].flags = flags & O_CLOEXEC ? FD_CLOEXEC : 0;
+    open_file_descriptor_delete_strong_ref(&current_thread.ptr->open_file_table.data[newfd].fd);
+    current_thread.ptr->open_file_table.data[newfd].fd = open_file_descriptor_dup_strong_ref(entry.fd);
+    current_thread.ptr->open_file_table.data[newfd].flags = flags & O_CLOEXEC ? FD_CLOEXEC : 0;
     
-    release_spinlock_noint(&current_thread->open_file_table.lock, eflags);
+    release_spinlock_noint(&current_thread.ptr->open_file_table.lock, eflags);
     open_file_descriptor_delete_strong_ref(&entry.fd);
     return 0;
 }

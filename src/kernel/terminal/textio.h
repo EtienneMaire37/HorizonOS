@@ -1,5 +1,6 @@
 #pragma once
 
+#include "io/keyboard.h"
 #include <termios.h>
 #include <stdbool.h>
 #include <files/psf.h>
@@ -34,6 +35,8 @@ extern uint32_t tty_res_x, tty_res_y;
 
 extern int32_t tty_cursor;
 extern uint8_t tty_color;
+
+extern utf32_buffer_t keyboard_input_buffer, keyboard_buffered_input_buffer;
 
 extern struct termios tty_ts;
 

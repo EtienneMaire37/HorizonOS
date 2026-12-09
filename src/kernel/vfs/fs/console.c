@@ -11,6 +11,7 @@ ssize_t console_read(inode_strong_ref_t node, void* buf, size_t count, off_t off
     (void)off;
     if (count == 0)
         return 0;
+    (void)buf;
     // if (current_thread->pgid != tty_foreground_pgrp)
     // {
     //     task_send_signal(current_thread, SIGTTIN);

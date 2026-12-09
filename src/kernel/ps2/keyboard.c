@@ -201,12 +201,13 @@ void ps2_handle_keyboard_scancode(uint8_t port, uint8_t scancode, bool* send_sig
                 ;
             }
 
+            // TODO: Add these interrupts to an array and handle them in a kernel thread
             // ps2_kb_update_leds(port);
 
             utf32_char_t character = ps2_scancode_to_unicode(current_ps2_keyboard_scancodes[port_index], port);
-            uint32_t flags = acquire_spinlock_noint(&keyboard_input_lock);
-            __keyboard_handle_character(character, vk, &tty_ts, send_sigint);
-            release_spinlock_noint(&keyboard_input_lock, flags);
+            // uint32_t flags = acquire_spinlock_noint(&keyboard_input_lock);
+            // __keyboard_handle_character(character, vk, &tty_ts, send_sigint);
+            // release_spinlock_noint(&keyboard_input_lock, flags);
         }
 
         current_ps2_keyboard_scancodes[port_index].release = current_ps2_keyboard_scancodes[port_index].extended = false;

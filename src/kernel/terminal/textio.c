@@ -30,6 +30,8 @@ pid_t tty_foreground_pgrp = 1;
 psf_font_t tty_font, tty_font_bold;
 bool tty_bold = false;
 
+utf32_buffer_t keyboard_input_buffer, keyboard_buffered_input_buffer;
+
 uint32_t tty_control_sequence_buffer[TTY_ESC_BUFFER] = {0};
 uint8_t tty_escape_sequence_index = 0;
 bool tty_reading_escape_sequence = false, tty_reading_control_sequence = false;

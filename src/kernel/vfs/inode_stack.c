@@ -1,6 +1,6 @@
 #include <vfs/inode_stack.h>
 #include <vfs/inode.h>
-#include <mountpoint.h>
+#include <vfs/mountpoint.h>
 #include <util/assert.h>
 #include <abi-bits/errno.h>
 #include <stdlib.h>

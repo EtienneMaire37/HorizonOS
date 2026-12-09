@@ -1,4 +1,4 @@
-#include <panic.h>
+#include <panic/panic.h>
 #include <vga/constants.h>
 #include <terminal/textio.h>
 #include <util/math.h>
@@ -184,8 +184,8 @@ void __attribute__((noreturn)) kernel_panic_ex(interrupt_registers_t* registers,
 
     tty_set_color(FG_LIGHTGREEN, BG_BLACK);
 
-    if (multitasking_enabled)
-        printf("Task : \"%s\" (pid = %d) | ring = %u\n\n", current_thread->name, current_thread->pid, current_thread->ring);
+    // if (multitasking_enabled)
+    //     printf("Task : \"%s\" (pid = %d) | ring = %u\n\n", current_thread->name, current_thread->pid, current_thread->ring);
 
     tty_set_color(FG_WHITE, BG_BLACK);
 
