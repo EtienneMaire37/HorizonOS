@@ -677,7 +677,7 @@ void _start()
 
     multitasking_init();
 
-    LOG(TRACE, "Loading init task...");
+    // LOG(TRACE, "Loading init task...");
 
     // thread_ref_t init_task = run_user_task("init", "/sbin/init", 3, true, (char*[]){"/sbin/init", NULL}, (char*[]){NULL}, vfs_root_node);
     // if (!init_task.ptr)

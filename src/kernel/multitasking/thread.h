@@ -1,5 +1,6 @@
 #pragma once
 
+#include <multicore/spinlock.h>
 #include <stdint.h>
 #include <vfs/open_file_descriptor_vector_def.h>
 
@@ -10,6 +11,8 @@ typedef struct thread thread_t;
 typedef struct thread
 {
     // NOTE: Keep this organized for my own sake
+    // synchronization
+    spinlock_noint_t lock;
     
     // task metadata
     char name[THREAD_NAME_MAX];
@@ -22,7 +25,7 @@ typedef struct thread
     // other stuff
     open_file_descriptor_vector_t open_file_table;
 
-    _Atomic int refcount;
+    int refcount;
 } thread_t;
 
 typedef struct

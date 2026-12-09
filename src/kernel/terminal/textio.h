@@ -1,6 +1,6 @@
 #pragma once
 
-#include "io/keyboard.h"
+#include <io/keyboard.h>
 #include <termios.h>
 #include <stdbool.h>
 #include <files/psf.h>
