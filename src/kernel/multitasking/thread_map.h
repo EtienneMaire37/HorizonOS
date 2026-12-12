@@ -7,7 +7,7 @@
 
 typedef thread_t* thread_ptr;
 // Terrible design
-// TODO: Modify ll implementation like for vectors to allow for different types and names
+// TODO: Modify ll implementation to allow for different types and names like it is done for vectors
 DEFINE_LL_INCL(thread_ptr)
 
 // Hashmap that matches a pid to a tcb
@@ -16,11 +16,14 @@ DEFINE_LL_INCL(thread_ptr)
 // It might improve cache locality in cases where
 // we only iterate the pids, though i'm not sure
 // if it would perform better/worse than a more
-// traditional linked list approach
-static struct
+// traditional linked list approach in general
+typedef struct
 {
     size_t size;
-    thread_ptr_ll_t buckets[];
-} process_map;
+    thread_ptr_ll_t* buckets;
+} process_map_t;
+extern process_map_t process_map;
 
+void init_process_map(void);
+void add_thread(pid_t pid, thread_ref_t thread);
 thread_ref_t get_thread(pid_t pid);

@@ -11,7 +11,11 @@
 typedef enum
 {
     TS_RUNNABLE,
-    // ...
+    TS_STOPPED,
+// Not sure if i'll implement polling using the same interface as blocking
+    TS_BLOCKED,
+    TS_DEAD,
+    TS_REAPABLE
 } thread_state_t;
 
 typedef struct thread thread_t;
@@ -48,5 +52,5 @@ extern const uint64_t task_rsp_offset;
 extern const uint64_t task_cr3_offset;
 
 void thread_delete_ref(thread_ref_t* ref);
-void __move_thread(thread_ref_t thread, thread_queue_t* tq, thread_state_t state);
-void move_thread(thread_ref_t thread, thread_queue_t* tq, thread_state_t state);
+bool __attribute__((warn_unused_result)) __move_thread(thread_ref_t thread, thread_queue_t* tq, thread_state_t state);
+bool __attribute__((warn_unused_result)) move_thread(thread_ref_t thread, thread_queue_t* tq, thread_state_t state);

@@ -1,4 +1,6 @@
-#include "multitasking/thread.h"
+#include <multitasking/thread_map.h>
+#include <multitasking/preempt.h>
+#include <multitasking/thread.h>
 #include <multicore/spinlock.h>
 #include <io/keyboard.h>
 #include <terminal/textio.h>
@@ -40,7 +42,7 @@ void switch_task_end(thread_t* next)
     uint32_t flags = acquire_spinlock_noint(&current_thread.ptr->lock);
     if (!current_thread.ptr->queue)
     {
-        __move_thread(current_thread, &runnable_threads_queue, TS_RUNNABLE);
+        bool ignore = __move_thread(current_thread, &runnable_threads_queue, TS_RUNNABLE);
         current_thread.ptr->running = false;
     }
     thread_delete_ref(&current_thread);
@@ -49,6 +51,11 @@ void switch_task_end(thread_t* next)
 
 void switch_task(void)
 {
+    if (preemt_disable_depth)
+    {
+        preemt_queued = true;
+        return;
+    }
     // Interrupts NEED to be enabled for idle time to work properly
     ASSERT(get_rflags() & (1 << 9));
     thread_ref_t next = schedule();
@@ -66,6 +73,7 @@ void multitasking_init(void)
 {
     utf32_buffer_init(&keyboard_input_buffer);
     utf32_buffer_init(&keyboard_buffered_input_buffer);
+    init_process_map();
 }
 void multitasking_start(void)
 {
