@@ -1,7 +1,6 @@
 #pragma once
 
-#include <stdint.h>
 #include <stdbool.h>
-#include <time.h>
 
-void __resolve_time();
+void __resolve_time(void);
+void resolve_time(void);

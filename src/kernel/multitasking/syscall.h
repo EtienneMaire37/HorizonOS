@@ -59,6 +59,6 @@ static inline int sc_validate_range(void* ptr, size_t bytes)
 
 #define sc_validate_ptr(ptr) sc_validate_range(ptr, sizeof(*ptr))
 
-extern void syscall_handler();
+extern void syscall_handler(void);
 
 void task_handle_signal_to_userspace(interrupt_registers_t* registers);

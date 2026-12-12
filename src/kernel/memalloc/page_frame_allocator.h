@@ -51,8 +51,8 @@ extern uint64_t memory_allocated, allocatable_memory;
 #define LOG_MEM_ALLOCATED()
 #endif
 
-void pfa_detect_usable_memory();
-physical_address_t pfa_allocate_physical_page();
+void pfa_detect_usable_memory(void);
+physical_address_t pfa_allocate_physical_page(void);
 physical_address_t pfa_allocate_physical_contiguous_pages(size_t pages);
 void pfa_free_physical_page(physical_address_t address);
 void pfa_free_page(const void* ptr);

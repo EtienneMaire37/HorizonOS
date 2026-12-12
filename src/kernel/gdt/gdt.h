@@ -49,9 +49,9 @@ extern uint64_t GDT[7];	// 5 + 2 for TSS
 extern struct tss_entry TSS;
 
 extern void load_gdt(uint16_t limit, uint64_t address);
-extern void load_tss();
+extern void load_tss(void);
 
 void setup_gdt_entry(uint64_t* entry, physical_address_t base, uint32_t limit, uint8_t access_byte, uint8_t flags);
 void setup_ssd_gdt_entry(uint64_t* entry, physical_address_t base, uint32_t limit, uint8_t access_byte, uint8_t flags);
-void install_gdt();
-void setup_gdt_tss();
+void install_gdt(void);
+void setup_gdt_tss(void);

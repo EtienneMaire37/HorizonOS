@@ -2,8 +2,6 @@
 #include <util/vector.h>
 #include <time/time.h>
 
-spinlock_noint_t time_lock = SPINLOCK_NOINT_INIT;
-
 struct timespec current_time;
 int64_t tsc_remainder = 0;
 

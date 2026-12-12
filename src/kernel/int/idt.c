@@ -18,7 +18,7 @@ void setup_idt_entry(struct idt_entry* entry, uint16_t segment, physical_address
     entry->qword_hi = ((offset & 0xffffffff00000000) >> 32);
 }
 
-void install_idt()
+void install_idt(void)
 {
     for(uint8_t i = 0; i < 32; i++)
         setup_idt_entry(&IDT[i], KERNEL_CODE_SEGMENT, interrupt_table[i], 0b00, ISR_TRAP_GATE_64);

@@ -29,14 +29,14 @@ extern volatile local_apic_registers_t* lapic;
 
 void apic_map_irq_from_source(int irq_number, int isr_number);
 
-void lapic_init();
-uint32_t lapic_get_cpu_id();
-void lapic_send_eoi();
+void lapic_init(void);
+uint32_t lapic_get_cpu_id(void);
+void lapic_send_eoi(void);
 void lapic_set_spurious_interrupt_number(uint8_t int_num);
-void lapic_enable();
+void lapic_enable(void);
 void lapic_set_tpr(uint8_t p);
 
-static inline bool is_bsp()
+static inline bool is_bsp(void)
 {
     // * BSP bit
     return (rdmsr(IA32_APIC_BASE_MSR) & (1 << 8)) != 0;

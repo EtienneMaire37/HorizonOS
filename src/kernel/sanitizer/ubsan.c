@@ -60,6 +60,8 @@ DEFINE_UBSAN_SYMBOL_FALLBACK(__ubsan_handle_vla_bound_not_positive)
 DEFINE_UBSAN_SYMBOL_FALLBACK(__ubsan_handle_pointer_overflow)
 DEFINE_UBSAN_SYMBOL_FALLBACK(__ubsan_handle_out_of_bounds)
 DEFINE_UBSAN_SYMBOL_FALLBACK(__ubsan_handle_invalid_builtin)
+DEFINE_UBSAN_SYMBOL_FALLBACK(__ubsan_handle_builtin_unreachable)
+
 void __attribute__((used)) __ubsan_handle_type_mismatch_v1(struct type_mismatch_v1_info* info, void* ptr)
 {
     log_ubsan_error();

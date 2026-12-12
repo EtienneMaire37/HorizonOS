@@ -5,14 +5,14 @@
 extern uint64_t tsc_cycles_per_second;
 extern uint64_t last_tsc;
 
-static inline uint64_t rdtsc()
+static inline uint64_t rdtsc(void)
 {
     uint32_t eax, edx;
     asm volatile("rdtsc" : "=a"(eax), "=d"(edx));
     return ((uint64_t)edx << 32) | eax;
 }
 
-static inline void try_calibrate_tsc_with_cpuid()
+static inline void try_calibrate_tsc_with_cpuid(void)
 {
     if (cpuid_highest_function_parameter >= 0x15)
     {

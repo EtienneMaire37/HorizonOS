@@ -17,7 +17,7 @@ DEFINE_LL_INCL(thread_ptr)
 // we only iterate the pids, though i'm not sure
 // if it would perform better/worse than a more
 // traditional linked list approach
-struct
+static struct
 {
     size_t size;
     thread_ptr_ll_t buckets[];

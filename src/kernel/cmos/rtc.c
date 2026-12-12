@@ -12,7 +12,7 @@
 bool rtc_binary_mode;   // 0 = BCD, 1 = Binary
 bool rtc_24_hour_mode;  // 0 = 12-hour, 1 = 24-hour
 
-void rtc_detect_mode()
+void rtc_detect_mode(void)
 {
     cmos_select_register(CMOS_REGISTER_STATUS_B);
     uint8_t status_b = cmos_read_register();
@@ -22,7 +22,7 @@ void rtc_detect_mode()
 }
 
 // * Assumes rtc_wait_while_updating was called just before
-void rtc_get_time()
+void rtc_get_time(void)
 {
     ASSERT(!(get_rflags() & (1 << 9)));
 
@@ -65,7 +65,5 @@ void rtc_get_time()
     current_time.tv_sec = time_to_unix(system_year, system_month, system_day, system_hours, system_minutes, system_seconds);
     current_time.tv_nsec = 0;
 
-    uint32_t flags = acquire_spinlock_noint(&time_lock);
-    __resolve_time();
-    release_spinlock_noint(&time_lock, flags);
+    resolve_time();
 }

@@ -30,7 +30,7 @@ bool acpi_table_valid(void* table_address)
     return sum == 0;
 }
 
-void acpi_find_tables()
+void acpi_find_tables(void)
 {
     rsdp = rsdp_request.response->address;
 

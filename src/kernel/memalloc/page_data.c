@@ -9,7 +9,7 @@
 page_table_data_t* global_page_table = NULL;
 size_t npages = 0;
 
-void page_data_table_init()
+void page_data_table_init(void)
 {
     ASSERT(!global_page_table);
     LOG(TRACE, "Max allocatable address: %#" PRIx64, max_allocatable_address);

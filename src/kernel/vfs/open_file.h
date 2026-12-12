@@ -45,6 +45,6 @@ open_file_descriptor_t* ___open_file_descriptor_create(open_file_descriptor_crea
 open_file_descriptor_strong_ref_t vfs_create_new_file_descriptor_from_vnode(int* _errno, int flags, vnode_strong_ref_t vnode, struct stat* st);
 void vfs_free_open_file_descriptor(int ofd);
 
-void vfs_log_thread_fds();
+void vfs_log_thread_fds(void);
 struct dirent64 vfs_find_new_child_entry(open_file_descriptor_strong_ref_t open_file);
 

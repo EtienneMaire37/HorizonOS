@@ -6,7 +6,7 @@
 #include <vfs/mountpoint_ref.h>
 #include <sys/types.h>
 
-ino_t initrd_generate_ino();
+ino_t initrd_generate_ino(void);
 int initrd_explore(vnode_strong_ref_t vnode);
 ssize_t initrd_read(inode_strong_ref_t inode, void* buf, size_t count, off_t offset);
 ssize_t initrd_write(inode_strong_ref_t inode, void* buf, size_t count, off_t offset);

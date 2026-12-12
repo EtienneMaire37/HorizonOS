@@ -3,9 +3,16 @@
 #include <multicore/spinlock.h>
 #include <stdint.h>
 #include <vfs/open_file_descriptor_vector_def.h>
+#include <multitasking/queue.h>
 
 // keep this a multiple of 8 for packing reasons
 #define THREAD_NAME_MAX 64
+
+typedef enum
+{
+    TS_RUNNABLE,
+    // ...
+} thread_state_t;
 
 typedef struct thread thread_t;
 typedef struct thread
@@ -13,7 +20,8 @@ typedef struct thread
     // NOTE: Keep this organized for my own sake
     // synchronization
     spinlock_noint_t lock;
-    
+    thread_queue_t* queue;
+
     // task metadata
     char name[THREAD_NAME_MAX];
 
@@ -23,6 +31,9 @@ typedef struct thread
     uint8_t* fpu_state;
 
     // other stuff
+    thread_state_t state;
+    pid_t pid;
+    bool running;
     open_file_descriptor_vector_t open_file_table;
 
     int refcount;
@@ -37,3 +48,5 @@ extern const uint64_t task_rsp_offset;
 extern const uint64_t task_cr3_offset;
 
 void thread_delete_ref(thread_ref_t* ref);
+void __move_thread(thread_ref_t thread, thread_queue_t* tq, thread_state_t state);
+void move_thread(thread_ref_t thread, thread_queue_t* tq, thread_state_t state);

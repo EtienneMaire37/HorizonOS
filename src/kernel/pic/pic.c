@@ -14,12 +14,12 @@ void pic_send_eoi(uint8_t irq)
     io_wait();
 }
 
-void pic_disable() 
+void pic_disable(void) 
 {
     pic_set_mask(0xffff);
 }
 
-void pic_enable() 
+void pic_enable(void) 
 {
     pic_set_mask(0x0000);
 }
@@ -66,12 +66,12 @@ uint16_t pic_get_register(int32_t OCW3)
     return (inb(PIC2_CMD) << 8) | inb(PIC1_CMD);
 }
  
-uint16_t pic_get_irr()
+uint16_t pic_get_irr(void)
 {
     return pic_get_register(PIC_READ_IRR);
 }
  
-uint16_t pic_get_isr()
+uint16_t pic_get_isr(void)
 {
     return pic_get_register(PIC_READ_ISR);
 }

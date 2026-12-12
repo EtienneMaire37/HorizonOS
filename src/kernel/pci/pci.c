@@ -32,7 +32,7 @@ uint8_t pci_configuration_address_space_read_byte(uint8_t bus, uint8_t device, u
     return (_dword >> (8 * (_offset & 0b11))) & 0xff; // ^ "PCI devices are inherently little-endian"
 }
 
-void pci_scan_buses()
+void pci_scan_buses(void)
 {
     pci_ids = initrd_find_file("/boot/pci.ids");
     if (!pci_ids)

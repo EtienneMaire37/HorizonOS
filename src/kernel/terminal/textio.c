@@ -57,12 +57,12 @@ static inline void __tty_set_cursor(uint32_t pos)
 	}
 }
 
-bool __tty_is_dirty()
+bool __tty_is_dirty(void)
 {
     return tty_dirty_cursor || tty_dirty;
 }
 
-void __tty_soft_reset()
+void __tty_soft_reset(void)
 {
     tty_data = tty_buffer;
     tty_color = FG_WHITE | BG_BLACK;
@@ -79,14 +79,14 @@ void __tty_soft_reset()
 	__tty_refresh_screen();
 }
 
-void __tty_full_reset()
+void __tty_full_reset(void)
 {
 	__tty_soft_reset();
 	tty_clear_screen(' ');
 	__tty_refresh_screen();
 }
 
-void tty_init()
+void tty_init(void)
 {
 	__tty_full_reset();
 	tty_set_window_size(framebuffer.width / 8, framebuffer.height / (8 * TTY_AR));
@@ -216,13 +216,13 @@ void tty_set_window_size(int sx, int sy)
 	__tty_refresh_screen();
 }
 
-uint32_t __tty_get_character_width()
+uint32_t __tty_get_character_width(void)
 {
 	uint32_t ret = framebuffer.width / tty_res_x;
 	return ret;
 }
 
-uint32_t __tty_get_character_height()
+uint32_t __tty_get_character_height(void)
 {
 	uint32_t ret = framebuffer.height / tty_res_y;
 	return ret;
@@ -310,7 +310,7 @@ void __tty_render_cursor(uint32_t cursor)
 	tty_dirty_cursor = false;
 }
 
-void __tty_refresh_screen()
+void __tty_refresh_screen(void)
 {
     if (!tty_data) return;
     if (!__tty_is_dirty()) return;
@@ -322,7 +322,7 @@ void __tty_refresh_screen()
 	tty_dirty = 0;
 }
 
-void tty_refresh_screen()
+void tty_refresh_screen(void)
 {
     __tty_refresh_screen();
 }
@@ -561,7 +561,7 @@ void __tty_osc_put(char c)
     }
 }
 
-void __tty_scroll()
+void __tty_scroll(void)
 {
 	while (tty_cursor / MAX_TTY_X >= (int32_t)tty_res_y || tty_cursor < 0)
 	{

@@ -20,12 +20,12 @@ void setup_ssd_gdt_entry(uint64_t* entry, physical_address_t base, uint32_t limi
     *(uint64_t*)&entry[1] = (base >> 32) & 0xffffffff;
 }
 
-void install_gdt()
+void install_gdt(void)
 {
     load_gdt(sizeof(GDT) - 1, (uint64_t)&GDT);
 }
 
-void setup_gdt_tss()
+void setup_gdt_tss(void)
 {
     memset(&GDT[0], 0, sizeof(uint64_t));       // NULL Descriptor
     setup_gdt_entry(&GDT[1], 0, 0xfffff, 0x9A, 0xA);    // Kernel mode code segment

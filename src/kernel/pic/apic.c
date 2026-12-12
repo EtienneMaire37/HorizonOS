@@ -16,7 +16,7 @@ spinlock_noint_t ioapic_lock = SPINLOCK_NOINT_INIT; // TODO: Implement a per I/O
 #include <cpu/msr.h>
 #include <memalloc/virtual_memory_allocator.h>
 
-void lapic_init()
+void lapic_init(void)
 {
     uint64_t apic_base_msr = rdmsr(IA32_APIC_BASE_MSR);
     // * x2APIC enabled => CPUID.01H:ECX[21] = 1 so no need to check it
@@ -41,7 +41,7 @@ void lapic_init()
     wrmsr(IA32_APIC_BASE_MSR, apic_base_msr);
 }
 
-uint32_t lapic_get_cpu_id()
+uint32_t lapic_get_cpu_id(void)
 {
     if (lapic)
         return (lapic->id_register >> 24) & 0xff;
@@ -49,7 +49,7 @@ uint32_t lapic_get_cpu_id()
         return rdmsr(IA32_X2APIC_APICID_MSR);
 }
 
-void lapic_send_eoi()
+void lapic_send_eoi(void)
 {
     if (lapic)
         lapic->end_of_interrupt_register = 0;
@@ -66,13 +66,13 @@ void lapic_set_spurious_interrupt_number(uint8_t int_num)
     else        wrmsr(IA32_X2APIC_SIVR_MSR, val);
 }
 
-void lapic_enable()
+void lapic_enable(void)
 {
     if (lapic)  lapic->spurious_interrupt_vector_register = lapic->spurious_interrupt_vector_register | 0x100;
     else        wrmsr(IA32_X2APIC_SIVR_MSR, rdmsr(IA32_X2APIC_SIVR_MSR) | 0x100);
 }
 
-void lapic_disable()
+void lapic_disable(void)
 {
     if (lapic)  lapic->spurious_interrupt_vector_register = (lapic->spurious_interrupt_vector_register & ~0x100);
     else        wrmsr(IA32_X2APIC_SIVR_MSR, rdmsr(IA32_X2APIC_SIVR_MSR) & ~0x100);

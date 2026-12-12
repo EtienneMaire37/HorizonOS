@@ -21,7 +21,7 @@ bool xsave_supported = false, fxsave_supported = false;
 #include <debug/out.h>
 #include <assert.h>
 
-void fpu_init_defaults()
+void fpu_init_defaults(void)
 {
     xsave_area_size = xsave_supported ? get_xsave_area_size() : 512;
     xsave_area_pages = (xsave_area_size + 0xfff) / 0x1000;
@@ -38,7 +38,7 @@ void fpu_init_defaults()
 
 }
 
-void fpu_init()
+void fpu_init(void)
 {
     asm volatile("fninit" ::: "memory");
 }

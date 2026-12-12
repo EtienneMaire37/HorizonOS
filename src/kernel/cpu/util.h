@@ -41,7 +41,7 @@ static inline void __attribute__((noreturn)) cause_halt(const char* func, const 
     _halt();
 }
 
-static inline void simple_cause_halt()
+static inline void simple_cause_halt(void)
 {
     disable_interrupts();
     // LOG(ERROR, "Kernel halted");

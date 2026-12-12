@@ -1,5 +1,4 @@
 #include <pic/timer.h>
-
 #include <time/time.h>
 #include <time/ktime.h>
 #include <cmos/cmos.h>
@@ -7,6 +6,7 @@
 #include <cpu/util.h>
 #include <util/vector.h>
 #include <multicore/spinlock.h>
+#include <debug/out.h>
 
 #include <sys/types.h>
 #include <string.h>
@@ -14,10 +14,9 @@
 DEFINE_VECTOR(u64, uint64_t)
 
 vector_u64_t tsc_deadlines = vector_u64_init;
-spinlock_noint_t tsc_deadlines_lock = SPINLOCK_NOINT_INIT;
 uint64_t target_deadline = 0;
 
-void apic_timer_and_tsc_init()
+void apic_timer_and_tsc_init(void)
 {
     try_calibrate_tsc_with_cpuid();
 
@@ -64,72 +63,71 @@ void __apic_timer_set_next_deadline(uint64_t tsc_deadline)
 
 void apic_timer_set_next_deadline(uint64_t tsc_deadline)
 {
-    uint32_t flags = acquire_spinlock_noint(&tsc_deadlines_lock);
+    uint32_t flags = acquire_spinlock_noint(&tsc_deadlines.lock);
     __apic_timer_set_next_deadline(tsc_deadline);
-    release_spinlock_noint(&tsc_deadlines_lock, flags);
+    release_spinlock_noint(&tsc_deadlines.lock, flags);
 }
 
 void apic_timer_add_new_deadline(uint64_t tsc_deadline)
 {
+    LOG(TRACE, "apic_timer_add_new_deadline(%" PRId64 ")", tsc_deadline);
     if (tsc_deadline == 0) return;
-    uint32_t flags = acquire_spinlock_noint(&tsc_deadlines_lock);
-    size_t len = vector_u64_size(&tsc_deadlines);
+    uint32_t flags = acquire_spinlock_noint(&tsc_deadlines.lock);
+    size_t len = __vector_u64_size(&tsc_deadlines);
     if (len == 0 || tsc_deadline < target_deadline)
-        vector_u64_push_back(&tsc_deadlines, tsc_deadline);
+        __vector_u64_push_back(&tsc_deadlines, tsc_deadline);
     else
     {
-        if (tsc_deadline > *vector_u64_at(&tsc_deadlines, 0))
+        if (tsc_deadline > *__vector_u64_at(&tsc_deadlines, 0))
         {
-            vector_u64_push_back(&tsc_deadlines, 0);
+            __vector_u64_push_back(&tsc_deadlines, 0);
             memmove((uint8_t*)tsc_deadlines.data + sizeof(uint64_t), tsc_deadlines.data, len * sizeof(uint64_t));
-            *vector_u64_at(&tsc_deadlines, 0) = tsc_deadline;
+            *__vector_u64_at(&tsc_deadlines, 0) = tsc_deadline;
         }
         else
         {
             for (ssize_t i = len - 1; i >= 0; i--)
             {
-                uint64_t cur = *vector_u64_at(&tsc_deadlines, i);
+                uint64_t cur = *__vector_u64_at(&tsc_deadlines, i);
                 if (tsc_deadline <= cur)
                 {
                     if (cur == tsc_deadline)
                     {
-                        release_spinlock_noint(&tsc_deadlines_lock, flags);
+                        release_spinlock_noint(&tsc_deadlines.lock, flags);
                         return;
                     }
-                    vector_u64_push_back(&tsc_deadlines, 0);
+                    __vector_u64_push_back(&tsc_deadlines, 0);
                     memmove((uint8_t*)tsc_deadlines.data + sizeof(uint64_t) * (i + 2), tsc_deadlines.data + sizeof(uint64_t) * (i + 1), (len - i - 1) * sizeof(uint64_t));
-                    *vector_u64_at(&tsc_deadlines, i + 1) = tsc_deadline;
+                    *__vector_u64_at(&tsc_deadlines, i + 1) = tsc_deadline;
                     break;
                 }
             }
         }
     }
-    uint64_t closest_deadline = *vector_u64_at(&tsc_deadlines, len);
+    uint64_t closest_deadline = *__vector_u64_at(&tsc_deadlines, len);
     if (len == 0 || target_deadline > closest_deadline)
         __apic_timer_set_next_deadline(closest_deadline);
-    release_spinlock_noint(&tsc_deadlines_lock, flags);
+    release_spinlock_noint(&tsc_deadlines.lock, flags);
 }
 
-void apic_timer_handle_irq()
+void apic_timer_handle_irq(void)
 {
-    uint32_t flags = acquire_spinlock_noint(&tsc_deadlines_lock);
+    uint32_t flags = acquire_spinlock_noint(&tsc_deadlines.lock);
     const uint64_t tsc = rdtsc();
     size_t len;
     while (true)
     {
-        len = vector_u64_size(&tsc_deadlines);
+        len = __vector_u64_size(&tsc_deadlines);
         if (len == 0)
             break;
-        uint64_t new_deadline = *vector_u64_at(&tsc_deadlines, len - 1);
-        vector_u64_pop_back(&tsc_deadlines);
+        uint64_t new_deadline = *__vector_u64_at(&tsc_deadlines, len - 1);
+        __vector_u64_pop_back(&tsc_deadlines);
         if (new_deadline > tsc)
         {
             __apic_timer_set_next_deadline(new_deadline);
             break;
         }
     }
-    release_spinlock_noint(&tsc_deadlines_lock, flags);
-    flags = acquire_spinlock_noint(&time_lock);
-    __resolve_time();
-    release_spinlock_noint(&time_lock, flags);
+    release_spinlock_noint(&tsc_deadlines.lock, flags);
+    resolve_time();
 }

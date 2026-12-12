@@ -26,7 +26,7 @@ bool enable_ps2_kb_input;
 
 uint8_t ps2_kb_1_scancode_set, ps2_kb_2_scancode_set;
 
-void ps2_kb_get_scancode_set()
+void ps2_kb_get_scancode_set(void)
 {
     if (PS2_DEVICE_1_KB)
     {
@@ -51,7 +51,7 @@ void ps2_kb_get_scancode_set()
         ps2_kb_2_scancode_set = 0xff;
 }
 
-void ps2_kb_set_typematic()
+void ps2_kb_set_typematic(void)
 {
     if (PS2_DEVICE_1_KB)
         ps2_send_device_full_command_with_data(1, PS2_KB_SET_TYPEMATIC_BYTE, 0, 1); // 250ms before keys repeat, 30hz repeat
@@ -60,7 +60,7 @@ void ps2_kb_set_typematic()
         ps2_send_device_full_command_with_data(2, PS2_KB_SET_TYPEMATIC_BYTE, 0, 1); // Same
 }
 
-void ps2_init_keyboards()
+void ps2_init_keyboards(void)
 {
     LOG(DEBUG, "Initializing PS/2 keyboards");
 

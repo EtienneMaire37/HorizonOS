@@ -1,3 +1,5 @@
+#include "multitasking/thread.h"
+#include <multicore/spinlock.h>
 #include <io/keyboard.h>
 #include <terminal/textio.h>
 #include <cpu/registers.h>
@@ -34,11 +36,18 @@ void context_switch(thread_t* old_tcb, thread_t* next_tcb)
 
 void switch_task_end(thread_t* next)
 {
+    ASSERT(current_thread.ptr);
+    uint32_t flags = acquire_spinlock_noint(&current_thread.ptr->lock);
+    if (!current_thread.ptr->queue)
+    {
+        __move_thread(current_thread, &runnable_threads_queue, TS_RUNNABLE);
+        current_thread.ptr->running = false;
+    }
     thread_delete_ref(&current_thread);
     current_thread.ptr = next;
 }
 
-void switch_task()
+void switch_task(void)
 {
     // Interrupts NEED to be enabled for idle time to work properly
     ASSERT(get_rflags() & (1 << 9));
@@ -53,12 +62,19 @@ void switch_task()
     switch_task_end(next.ptr);
 }
 
-void multitasking_init()
+void multitasking_init(void)
 {
     utf32_buffer_init(&keyboard_input_buffer);
     utf32_buffer_init(&keyboard_buffered_input_buffer);
 }
-void multitasking_start()
+void multitasking_start(void)
 {
-    halt();
+    switch_task();
+}
+
+thread_ref_t run_kernel_thread(const char* name, void (*func)(void))
+{
+    (void)name;
+    (void)func;
+    return (thread_ref_t){ NULL };
 }

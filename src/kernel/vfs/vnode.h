@@ -56,7 +56,7 @@ typedef struct
 #define vfs_create(name, parent, mode, uid, gid, ...) _vfs_create(name, parent, mode, uid, gid, (vfs_create_params_t){ __VA_ARGS__ })
 int _vfs_create(const char* name, vnode_strong_ref_t parent, mode_t mode, uid_t uid, gid_t gid, vfs_create_params_t params);
 
-void vfs_create_root_node();
+void vfs_create_root_node(void);
 
 vnode_strong_ref_t ___vnode_dereference_vnode(vnode_strong_ref_t node, size_t field_offset, bool locked);
 void ___vnode_move_reference(vnode_strong_ref_t* ref, size_t field_offset);

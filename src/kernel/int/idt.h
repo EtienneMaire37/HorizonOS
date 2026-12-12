@@ -18,4 +18,4 @@ extern void load_idt(uint16_t limit, uint64_t address);
 extern uint64_t interrupt_table[256];  // ptrs to the isrs
 
 void setup_idt_entry(struct idt_entry* entry, uint16_t segment, physical_address_t offset, uint8_t privilege, uint8_t type);
-void install_idt();
+void install_idt(void);

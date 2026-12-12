@@ -23,7 +23,7 @@ bool ps2_device_1_connected, ps2_device_2_connected;
 uint8_t ps2_data_buffer[PS2_READ_BUFFER_SIZE];
 uint8_t ps2_data_bytes_received;
 
-bool ps2_wait_for_output()
+bool ps2_wait_for_output(void)
 {
     if (!ps2_controller_connected)
         return true;
@@ -53,12 +53,12 @@ bool ps2_wait_for_input_with_timeout(uint64_t timeout)
     return true;
 }
 
-bool ps2_wait_for_input()
+bool ps2_wait_for_input(void)
 {
     return ps2_wait_for_input_with_timeout(PS2_WAIT_TIME);
 }
 
-void ps2_flush_buffer()
+void ps2_flush_buffer(void)
 {
     if (!ps2_controller_connected)
         return;
@@ -244,7 +244,7 @@ void ps2_read_data(uint8_t expected_bytes)
     }
 }
 
-void ps2_read_additional_data()
+void ps2_read_additional_data(void)
 {
     // ps2_data_bytes_received = 0;
     if (!ps2_controller_connected)
@@ -253,7 +253,7 @@ void ps2_read_additional_data()
         ps2_data_buffer[ps2_data_bytes_received++] = inb(PS2_DATA);
 }
 
-void ps2_controller_init()
+void ps2_controller_init(void)
 {
     // TODO: Disable USB legacy support
 
@@ -386,7 +386,7 @@ void ps2_controller_init()
         ps2_device_1_connected, ps2_device_2_connected);
 }
 
-void ps2_detect_devices()
+void ps2_detect_devices(void)
 {
     if (!ps2_controller_connected)
         return;
@@ -490,7 +490,7 @@ valid_port_2:
     return;
 }
 
-void ps2_enable_interrupts()
+void ps2_enable_interrupts(void)
 {
     LOG(INFO, "Enabling PS/2 IRQs");
 
@@ -511,7 +511,7 @@ void ps2_enable_interrupts()
     enable_ps2_kb_input = true;
 }
 
-void ps2_disable_interrupts()
+void ps2_disable_interrupts(void)
 {
     LOG(INFO, "Disabling PS/2 IRQs");
 

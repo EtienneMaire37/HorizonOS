@@ -17,7 +17,7 @@ uint64_t* create_empty_pdpt()
     return (uint64_t*)(((uintptr_t)create_empty_pdpt_phys()) + PHYS_MAP_BASE);
 }
 
-physical_address_t create_empty_pdpt_phys()
+physical_address_t create_empty_pdpt_phys(void)
 {
     physical_address_t paddr = pfa_allocate_physical_page();
     uint64_t* pdpt = (uint64_t*)(paddr + PHYS_MAP_BASE);

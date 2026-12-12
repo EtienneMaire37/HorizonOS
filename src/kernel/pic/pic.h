@@ -36,9 +36,9 @@
 #define ICW4_SFNM	            0x10		// Special fully nested
  
 void pic_send_eoi(uint8_t irq);
-void pic_disable();
+void pic_disable(void);
 void pic_remap(uint8_t master_offset, uint8_t slave_offset);
 void pic_set_mask(uint16_t mask);
 uint16_t pic_get_register(int32_t OCW3);
-uint16_t pic_get_irr();
-uint16_t pic_get_isr();
+uint16_t pic_get_irr(void);
+uint16_t pic_get_isr(void);

@@ -134,7 +134,7 @@ void vga_write_misc_output_register(uint8_t data)
     outb(0x3c2, data);
 }
 
-uint8_t vga_read_misc_output_register()
+uint8_t vga_read_misc_output_register(void)
 {
     abort();
     return inb(0x3cc);
@@ -146,7 +146,7 @@ void vga_write_dac_mask_register(uint8_t data)
     outb(0x3c6, data);
 }
 
-uint8_t vga_read_dac_mask_register()
+uint8_t vga_read_dac_mask_register(void)
 {
     abort();
     return inb(0x3c6);
@@ -194,7 +194,7 @@ uint8_t vga_read_port_3d4(uint8_t reg)
     return inb(0x3d5);
 }
 
-void vga_init()
+void vga_init(void)
 {
     abort();
     vga_write_misc_output_register(vga_read_misc_output_register() | 1);    // Set registers to their default addresses

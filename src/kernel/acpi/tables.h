@@ -27,6 +27,6 @@ static const char* preferred_power_management_profile_text[8] =
     "Performance Server"
 };
 
-void acpi_find_tables();
+void acpi_find_tables(void);
 bool acpi_table_valid(void* table_address);
 void* read_rsdt_ptr(uint32_t index);

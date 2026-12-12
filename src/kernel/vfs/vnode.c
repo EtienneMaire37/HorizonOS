@@ -44,7 +44,7 @@ vnode_t* ___vnode_create(vnode_create_params_t params)
     return newn;
 }
 
-void vfs_create_root_node()
+void vfs_create_root_node(void)
 {
     LOG(DEBUG, "Creating root vnode and inode");
     

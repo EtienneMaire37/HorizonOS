@@ -21,14 +21,14 @@ static inline void load_cr3(uint64_t addr)
     asm volatile("mov cr3, rax" :: "a" ((uint64_t)addr) : "memory");
 }
 
-static inline uint64_t get_cr3()
+static inline uint64_t get_cr3(void)
 {
     uint64_t val;
     asm volatile("mov rax, cr3" : "=a"(val));
     return val;
 }
 
-static inline uint64_t get_cr3_address()
+static inline uint64_t get_cr3_address(void)
 {
     return get_cr3() & ~0xfffULL;
 }

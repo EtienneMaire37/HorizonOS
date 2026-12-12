@@ -59,13 +59,13 @@ extern bool pat_enabled;
 // * WC if PAT is set or UC, default else
 #define PAGE_ATTRIBUTE_TABLE    (CACHE_WB | (CACHE_WT << 8) | (CACHE_UC << 16) | (CACHE_WC << 24) | (CACHE_WC << 32) | (CACHE_WC << 40) | (CACHE_WC << 48) | (CACHE_WC << 56))
 
-static inline uint64_t get_physical_address_mask()
+static inline uint64_t get_physical_address_mask(void)
 {
     ASSERT(physical_address_width != 0);
     return (physical_address_width >= 64) ? UINT64_MAX : ((1ULL << physical_address_width) - 1);
 }
 
-static inline void init_pat()
+static inline void init_pat(void)
 {
     uint32_t eax, ebx, ecx, edx = 0;
     cpuid(1, eax, ebx, ecx, edx);
@@ -79,7 +79,7 @@ static inline void init_pat()
 }
 
 uint64_t* create_empty_pdpt();
-physical_address_t create_empty_pdpt_phys();
+physical_address_t create_empty_pdpt_phys(void);
 uint64_t* create_empty_virtual_address_space();
 bool is_pdpt_entry_present(const uint64_t* entry);
 bool is_pdpt_entry_large(const uint64_t* entry);

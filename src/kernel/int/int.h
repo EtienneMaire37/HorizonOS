@@ -141,4 +141,4 @@ static inline int get_signal_from_exception(interrupt_registers_t* registers)
 extern initrd_file_t* kernel_symbols_file;
 
 void interrupt_handler(interrupt_registers_t* registers);
-extern void intret();
+extern void intret(void);

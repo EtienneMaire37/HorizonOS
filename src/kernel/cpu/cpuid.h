@@ -18,7 +18,7 @@ extern char manufacturer_id_string[13];    // * 12 byte string ending with ASCII
 
 extern int cpu_brand;
 
-static inline uint8_t cpuid_get_cpu_id()
+static inline uint8_t cpuid_get_cpu_id(void)
 {
     uint32_t eax, ebx, ecx, edx;
     cpuid(1, eax, ebx, ecx, edx);

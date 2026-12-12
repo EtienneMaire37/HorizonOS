@@ -6,8 +6,6 @@
 typedef uint64_t precise_time_t;
 #define PRECISE_TIME_MAX        UINT64_MAX
 
-extern spinlock_noint_t time_lock;
-
 extern struct timespec current_time;
 extern int64_t tsc_remainder;
 

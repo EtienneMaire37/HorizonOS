@@ -3,7 +3,7 @@
 #include <sys/stat.h>
 #include <vfs/vnode.h>
 
-ino_t virtfs_generate_ino();
+ino_t virtfs_generate_ino(void);
 int virtfs_explore(vnode_strong_ref_t vnode);
 ssize_t virtfs_read(inode_strong_ref_t inode, void* buf, size_t count, off_t offset);
 ssize_t virtfs_write(inode_strong_ref_t inode, void* buf, size_t count, off_t offset);

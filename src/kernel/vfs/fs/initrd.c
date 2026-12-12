@@ -11,7 +11,7 @@
 #include <unistd.h>
 #include <string.h>
 
-ino_t initrd_generate_ino()
+ino_t initrd_generate_ino(void)
 {
     static ino_t num = 1;
     return num++;

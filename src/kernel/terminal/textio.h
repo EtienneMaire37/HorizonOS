@@ -58,11 +58,11 @@ static inline void tty_set_dirty(uint32_t cursor)
     }
 }
 
-bool __tty_is_dirty();
+bool __tty_is_dirty(void);
 
-void tty_init();
-void tty_refresh_screen();
-void __tty_refresh_screen();
+void tty_init(void);
+void tty_refresh_screen(void);
+void __tty_refresh_screen(void);
 void tty_clear_screen(char c);
 void __tty_clear_screen(char c);
 void __tty_clear_section(uint32_t start_char, uint32_t end_char, uint8_t clear_color);

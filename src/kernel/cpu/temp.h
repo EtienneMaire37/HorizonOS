@@ -8,7 +8,7 @@
 extern uint8_t tcc_activation_temperature;
 extern bool temperature_sensor;
 
-static inline void cpu_init_sensor()
+static inline void cpu_init_sensor(void)
 {
     // * The processor supports a digital thermal sensor if CPUID.06H.EAX[0] = 1.
     // * -- Intel manual vol 3B 15.8.5.1
@@ -22,14 +22,14 @@ static inline void cpu_init_sensor()
         temperature_sensor = false;
 }
 
-static inline void cpu_read_tcc()
+static inline void cpu_read_tcc(void)
 {
     if (!temperature_sensor) return;
     uint64_t val = rdmsr(MSR_TEMPERATURE_TARGET_MSR);
     tcc_activation_temperature = (val >> 16) & 0xff;
 }
 
-static inline uint8_t cpu_read_temp()
+static inline uint8_t cpu_read_temp(void)
 {
     if (!temperature_sensor) return 0;
     uint64_t val = rdmsr(IA32_THERM_STATUS_MSR);

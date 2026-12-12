@@ -5,13 +5,13 @@ uint32_t liballoc_flags;
 
 spinlock_noint_t liballoc_spinlock = SPINLOCK_NOINT_INIT;
 
-int liballoc_lock()
+int liballoc_lock(void)
 {
     liballoc_flags = acquire_spinlock_noint(&liballoc_spinlock);
 	return 0;
 }
 
-int liballoc_unlock()
+int liballoc_unlock(void)
 {
     release_spinlock_noint(&liballoc_spinlock, liballoc_flags);
 	return 0;

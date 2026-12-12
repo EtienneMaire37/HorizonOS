@@ -27,7 +27,7 @@ uint64_t __attribute__((aligned(4))) memory_allocated, allocatable_memory;
 
 spinlock_noint_t pfa_lock = SPINLOCK_NOINT_INIT;
 
-void pfa_detect_usable_memory()
+void pfa_detect_usable_memory(void)
 {
     usable_memory = usable_memory_blocks = 0;
     bitmap = NULL;
@@ -151,7 +151,7 @@ no_memory:
     FATAL("Not enough usable memory detected");
 }
 
-physical_address_t pfa_allocate_physical_page()
+physical_address_t pfa_allocate_physical_page(void)
 {
     return pfa_allocate_physical_contiguous_pages(1);
 }

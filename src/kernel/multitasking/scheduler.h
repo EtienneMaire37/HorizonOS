@@ -2,4 +2,4 @@
 
 #include <multitasking/thread.h>
 
-thread_ref_t schedule();
+thread_ref_t schedule(void);

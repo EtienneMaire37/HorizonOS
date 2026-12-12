@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <inttypes.h>
 #include <stdio.h>
+#include <time.h>
 
 #define LOG_LEVEL_TRACE     0
 #define LOG_LEVEL_DEBUG     1
@@ -61,9 +62,7 @@ extern bool first_log;
 #define _LOG(level, ...) do { \
     if (!first_log) fputc('\n', stderr); \
     first_log = false; \
-    uint32_t flags = acquire_spinlock_noint(&time_lock); \
-    __resolve_time(); \
-    release_spinlock_noint(&time_lock, flags); \
+    resolve_time(); \
     if (time_initialized) \
         fprintf(stderr, LOG_FMT, \
             (uint64_t)current_time.tv_sec, (uint64_t)current_time.tv_nsec / 1000000, \

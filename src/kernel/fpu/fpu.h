@@ -43,7 +43,7 @@ extern uint32_t xsave_area_size, xsave_area_pages;
 extern uint64_t fpu_state_component_bitmap;
 extern bool xsave_supported, fxsave_supported;
 
-static inline uint64_t get_supported_xcr0()
+static inline uint64_t get_supported_xcr0(void)
 {
     uint32_t eax = 0, ebx, ecx, edx = 0;
 // * 64-bit bitmap of state-components
@@ -51,7 +51,7 @@ static inline uint64_t get_supported_xcr0()
     cpuid_with_ecx(0x0d, 0, eax, ebx, ecx, edx);
     return ((uint64_t)edx << 32) | eax;
 }
-static inline uint32_t get_xsave_area_size()
+static inline uint32_t get_xsave_area_size(void)
 {
     uint32_t eax, ebx = 0, ecx, edx;
 // * Maximum size (in bytes)
@@ -61,7 +61,7 @@ static inline uint32_t get_xsave_area_size()
     return ebx;
 }
 
-static inline uint64_t get_xcr0()
+static inline uint64_t get_xcr0(void)
 {
     uint64_t eax, edx;
     asm volatile("xgetbv" : "=a"(eax), "=d"(edx) : "c"(0));
@@ -73,7 +73,7 @@ static inline void load_xcr0(uint64_t xcr0)
     asm volatile("xsetbv" :: "a"(xcr0 & 0xffffffff), "c"(0), "d"(xcr0 >> 32));
 }
 
-static inline void enable_fpu()
+static inline void enable_fpu(void)
 {
     uint64_t cr4 = get_cr4();
     if (fxsave_supported)
@@ -94,8 +94,8 @@ static inline void enable_fpu()
     }
 }
 
-void fpu_init_defaults();
-void fpu_init();
+void fpu_init_defaults(void);
+void fpu_init(void);
 void fpu_save_state(uint8_t* fpu_state);
 void fpu_restore_state(uint8_t* fpu_state);
 void fpu_state_init(uint8_t* fpu_state);

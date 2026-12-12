@@ -16,3 +16,4 @@ CompileFlags:
 Diagnostics:
   Suppress:
     - illegal_initializer_type
+    - init_element_not_constant

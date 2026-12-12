@@ -1,9 +1,19 @@
+#include <multicore/spinlock.h>
+#include <time.h>
 #include <time/ktime.h>
 #include <time/time.h>
 #include <cpu/tsc.h>
 
-// * Assumes time_lock is acquired
-void __resolve_time()
+spinlock_noint_t time_lock = SPINLOCK_NOINT_INIT;
+
+void resolve_time(void)
+{
+    uint32_t flags = acquire_spinlock_noint(&time_lock);
+    __resolve_time();
+    release_spinlock_noint(&time_lock, flags);
+}
+
+void __resolve_time(void)
 {
     if (tsc_cycles_per_second)
     {

@@ -56,7 +56,7 @@ static inline void outd(uint16_t address, uint32_t dWord)
 		);
 }
 
-static inline void io_wait()
+static inline void io_wait(void)
 {
 	outb(0x80, 0);
 }
