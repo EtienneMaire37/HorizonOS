@@ -39,18 +39,19 @@ void context_switch(thread_t* old_tcb, thread_t* next_tcb)
     swapgs();
 }
 
-void switch_task_end(thread_t* ignored, thread_t* next)
+void switch_task_end(thread_t* current, thread_t* next)
 {
-    (void)ignored;
-    ASSERT(current_thread.ptr);
     ASSERT(next);
-    uint32_t flags = acquire_spinlock_noint(&current_thread.ptr->lock);
-    if (!current_thread.ptr->queue)
+    if (current)
     {
-        bool ignore = __move_thread(current_thread, &runnable_threads_queue, TS_RUNNABLE);
-        current_thread.ptr->running = false;
+        uint32_t flags = acquire_spinlock_noint(&current->lock);
+        if (!current->queue)
+        {
+            bool ignore = __move_thread(current_thread, &runnable_threads_queue, TS_RUNNABLE);
+            current->running = false;
+        }
+        thread_delete_ref(&current_thread);
     }
-    thread_delete_ref(&current_thread);
     current_thread.ptr = next;
 }
 

@@ -1,16 +1,15 @@
 #include <multitasking/kernel_threads.h>
 #include <cpu/util.h>
+#include <time/time.h>
 #include <stdbool.h>
 #include <stdio.h>
 
 void __attribute__((noreturn)) test_function(void)
 {
-    printf("test thread started!\n");
-    volatile bool cond = true;
-    while (cond)
+    while ((volatile bool)true)
     {
-        printf(".");
-        fflush(stdout);
+        printf("Hello from test thread!\n");
+        ksleep(1 * PRECISE_SECONDS);
     }
     __builtin_unreachable();
 }

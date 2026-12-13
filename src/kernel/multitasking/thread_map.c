@@ -22,7 +22,7 @@ bool add_thread(thread_ref_t thread)
 {
     ASSERT(thread.ptr);
     ASSERT(process_map.buckets);
-    size_t bucket = hash32(thread.ptr->pid);
+    size_t bucket = hash32(thread.ptr->pid) % process_map.size;
     bool ret = true;
     thread_ref_ll_t* ll = &process_map.buckets[bucket];
     uint32_t flags = acquire_spinlock_noint(&ll->lock);
@@ -43,7 +43,7 @@ end:
 }
 thread_ref_t get_thread(pid_t pid)
 {
-    size_t bucket = hash32(pid);
+    size_t bucket = hash32(pid) % process_map.size;
     thread_ref_ll_t* ll = &process_map.buckets[bucket];
     uint32_t flags = acquire_spinlock_noint(&ll->lock);
     thread_ref_ll_item_t* it = ll->first;
@@ -63,7 +63,7 @@ thread_ref_t get_thread(pid_t pid)
 
 void remove_thread(pid_t pid)
 {
-    size_t bucket = hash32(pid);
+    size_t bucket = hash32(pid) % process_map.size;
     thread_ref_ll_t* ll = &process_map.buckets[bucket];
     uint32_t flags = acquire_spinlock_noint(&ll->lock);
     thread_ref_ll_item_t* it = ll->first;

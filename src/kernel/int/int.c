@@ -1,3 +1,4 @@
+#include "multitasking/thread.h"
 #include <initrd/initrd.h>
 #include <stddef.h>
 
@@ -16,14 +17,8 @@ initrd_file_t* kernel_symbols_file = NULL;
 
 void interrupt_handler(interrupt_registers_t* registers)
 {
-    // To fix a race condition where an nmi fires when inside an irq disabling lock
     if (registers->interrupt_number == NON_MASKABLE_INTERRUPT)
-    {
-        // DEBUG
-        // LOG(TRACE, "NMI: %#x, %#x", inb(SYSTEM_CONTROL_PORT_A), inb(SYSTEM_CONTROL_PORT_B));
-
         return_from_isr();
-    }
     
     // task_enter_critical_section(current_thread);
 
@@ -33,22 +28,20 @@ void interrupt_handler(interrupt_registers_t* registers)
             registers->interrupt_number, get_error_message(registers->interrupt_number, registers->error_code), \
             registers->error_code, registers->cr2, registers->cr3, registers->rip
 
-        // if (multitasking_enabled)
-        //     LOG(WARNING, "[task \"%s\" (pid %u)]: ", current_thread->name, current_thread->pid);
+        if (current_thread.ptr)
+            LOG(WARNING, "[task \"%s\" (pid %u)]: ", current_thread.ptr->name, current_thread.ptr->pid);
 
-        // if (multitasking_enabled)
-        //     CONTINUE_LOG(WARNING, EXCEPTION_LOG_DATA);
-        // else
-        //     LOG(WARNING, EXCEPTION_LOG_DATA);
+        if (current_thread.ptr)
+            CONTINUE_LOG(WARNING, EXCEPTION_LOG_DATA);
+        else
+            LOG(WARNING, EXCEPTION_LOG_DATA);
 
         LOG(WARNING, "CS: %#016" PRIx64 " DS: %#016" PRIx64 " SS: %#016" PRIx64, registers->cs, registers->ds, registers->ss);
         log_segbase();
 
-        if (true) // (multitasking_enabled)
+        if (current_thread.ptr)
         {
-            // if (current_thread->system_task || task_count == 1 || !multitasking_enabled ||
-            //     registers->interrupt_number == DOUBLE_FAULT || registers->interrupt_number == MACHINE_CHECK)
-            if (true)
+            if (current_thread.ptr->ring == RING_0 || registers->interrupt_number == DOUBLE_FAULT || registers->interrupt_number == MACHINE_CHECK)
                 kernel_panic(registers);
             else
             {
@@ -58,7 +51,7 @@ void interrupt_handler(interrupt_registers_t* registers)
                 // __task_send_signal(current_thread, signum);
                 // __kill_task(current_thread, signum);
                 // unlock_scheduler(flags);
-                // kernel_panic(registers);
+                kernel_panic(registers);
             }
         }
         else
