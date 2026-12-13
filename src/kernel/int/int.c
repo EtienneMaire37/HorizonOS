@@ -1,4 +1,4 @@
-#include "multitasking/thread.h"
+#include <multitasking/thread.h>
 #include <initrd/initrd.h>
 #include <stddef.h>
 
@@ -20,8 +20,6 @@ void interrupt_handler(interrupt_registers_t* registers)
     if (registers->interrupt_number == NON_MASKABLE_INTERRUPT)
         return_from_isr();
     
-    // task_enter_critical_section(current_thread);
-
     if (registers->interrupt_number < 32)       // * Fault
     {
         #define EXCEPTION_LOG_DATA      "Fault : Exception number : %" PRIu64 " ; Error : %s ; Error code = %#" PRIx64 " ; cr2 = %#" PRIx64 " ; cr3 = %#" PRIx64 " ; rip = %#" PRIx64, \
