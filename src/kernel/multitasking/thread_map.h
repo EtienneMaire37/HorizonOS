@@ -5,10 +5,10 @@
 #include <stddef.h>
 #include <util/ll.h>
 
-typedef thread_t* thread_ptr;
+typedef thread_ref_t thread_ref;
 // Terrible design
 // TODO: Modify ll implementation to allow for different types and names like it is done for vectors
-DEFINE_LL_INCL(thread_ptr)
+DEFINE_LL_INCL(thread_ref)
 
 // Hashmap that matches a pid to a tcb
 // Inspired by bzt's idea on the osdev forums
@@ -20,10 +20,12 @@ DEFINE_LL_INCL(thread_ptr)
 typedef struct
 {
     size_t size;
-    thread_ptr_ll_t* buckets;
+    thread_ref_ll_t* buckets;
 } process_map_t;
 extern process_map_t process_map;
 
 void init_process_map(void);
-void add_thread(pid_t pid, thread_ref_t thread);
+bool add_thread(thread_ref_t thread);
 thread_ref_t get_thread(pid_t pid);
+void remove_thread(pid_t pid);
+bool swap_thread_pids(thread_ref_t t1, thread_ref_t t2);

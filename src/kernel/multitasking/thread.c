@@ -1,8 +1,12 @@
+#include <multitasking/multitasking.h>
+#include <multitasking/virtual_address_space.h>
 #include <multitasking/queue.h>
 #include <vfs/open_file_descriptor_vector.h>
+#include <gdt/gdt.h>
 #include <multicore/spinlock.h>
 #include <multitasking/thread.h>
 #include <fpu/fpu.h>
+#include <string.h>
 #include <stdlib.h>
 
 const uint64_t task_rsp_offset = offsetof(thread_t, rsp);
@@ -12,6 +16,7 @@ void ___thread_free(thread_ref_t ref)
 {
     thread_t* ptr = ref.ptr;
     ASSERT(ptr);
+    free_vas(ptr->cr3);
     fpu_state_destroy(&ptr->fpu_state);
     ofdv_closeall(&ptr->open_file_table);
     free(ptr);
@@ -28,11 +33,19 @@ void thread_delete_ref(thread_ref_t* ref)
         release_spinlock_noint(&ref->ptr->lock, flags);
     ref->ptr = NULL;
 }
+thread_ref_t thread_copy_ref(thread_ref_t ref)
+{
+    if (!ref.ptr) return (thread_ref_t){ NULL };
+    uint32_t flags = acquire_spinlock_noint(&ref.ptr->lock);
+    ref.ptr->refcount++;
+    release_spinlock_noint(&ref.ptr->lock, flags);
+    return ref;
+}
 
 bool is_thread_state_transition_allowed(thread_state_t from, thread_state_t to)
 {
     if ((from == TS_DEAD || from == TS_REAPABLE) && to != TS_REAPABLE) return false;
-    return false;
+    return true;
 }
 
 bool __move_thread(thread_ref_t ref, thread_queue_t* tq, thread_state_t state)
@@ -57,4 +70,148 @@ bool move_thread(thread_ref_t ref, thread_queue_t* tq, thread_state_t state)
     bool ret = __move_thread(ref, tq, state);
     release_spinlock_noint(&thread->lock, flags);
     return ret;
+}
+
+void thread_set_name(thread_ref_t ref, const char* name)
+{
+    ASSERT(ref.ptr);
+    ASSERT(name);
+    const size_t len = sizeof(ref.ptr->name);
+    snprintf(ref.ptr->name, len, "%s", name);
+    ref.ptr->name[len - 1] = 0;
+}
+
+void thread_setup_stack_ex(thread_t* thread,
+    uint64_t entry_point, uint64_t ret_rsp, uint64_t rflags,
+    uint64_t rbx, uint64_t r12, uint64_t r13, uint64_t r14, uint64_t r15, uint64_t rbp)
+{
+    // For alignment
+    thread_stack_push(thread, 0);
+
+    thread_stack_push(thread, (thread->ring == RING_0) ? KERNEL_DATA_SEGMENT : USER_DATA_SEGMENT);
+    thread_stack_push(thread, ret_rsp);
+    thread_stack_push(thread, rflags);
+    thread_stack_push(thread, (thread->ring == RING_0) ? KERNEL_CODE_SEGMENT : USER_CODE_SEGMENT);
+    thread_stack_push(thread, entry_point);
+
+    thread_stack_push(thread, (uint64_t)iretq_instruction);
+    thread_stack_push(thread, (uint64_t)switch_task_end);
+
+    thread_stack_push(thread, rbx);             // rbx
+    thread_stack_push(thread, r12);             // r12
+    thread_stack_push(thread, r13);             // r13
+    thread_stack_push(thread, r14);             // r14
+    thread_stack_push(thread, r15);             // r15
+    thread_stack_push(thread, rbp);             // rbp
+
+    thread_stack_push(thread, 0);               // rflags
+}
+
+void thread_setup_stack(thread_t* thread, uint64_t entry_point)
+{
+    thread_setup_stack_ex(thread, entry_point, thread->rsp, 0x202, 0, 0, 0, 0, 0, 0);
+}
+
+void thread_stack_push(thread_t* thread, uint64_t value)
+{
+    thread->rsp -= 8;
+
+    thread_write_at_address_8b(thread, (physical_address_t)thread->rsp, value);
+}
+
+void thread_stack_push_auxv(thread_t* thread, Elf64_auxv_t val)
+{
+    thread_stack_push(thread, val.a_un.a_val);
+    thread_stack_push(thread, val.a_type);
+}
+
+void thread_write_at_address_1b(thread_t* thread, uint64_t address, uint8_t value)
+{
+    if (thread->cr3 == physical_null)
+    {
+        LOG(WARNING, "Kernel tried to write into a null vas");
+        return;
+    }
+
+    uint8_t* ptr = (uint8_t*)virtual_to_physical((uint64_t*)(thread->cr3 + PHYS_MAP_BASE), address);
+
+    *ptr = value;
+}
+
+void thread_write_at_aligned_address_8b(thread_t* thread, uint64_t address, uint64_t value)
+{
+    if (thread->cr3 == physical_null)
+    {
+        LOG(WARNING, "thread_write_at_aligned_address_8b: Kernel tried to write into a null vas");
+        return;
+    }
+    ASSERT(!(address & 7));
+
+    uint64_t* ptr = (uint64_t*)virtual_to_physical((uint64_t*)(thread->cr3 + PHYS_MAP_BASE), address);
+
+    *ptr = value;
+}
+
+void thread_write_at_address_8b(thread_t* thread, uint64_t address, uint64_t value)
+{
+    if (thread->cr3 == physical_null)
+    {
+        LOG(WARNING, "Kernel tried to write into a null vas");
+        return;
+    }
+
+    thread_write_at_address_1b(thread, address + 0, (value >> 0)  & 0xff);
+    thread_write_at_address_1b(thread, address + 1, (value >> 8)  & 0xff);
+    thread_write_at_address_1b(thread, address + 2, (value >> 16) & 0xff);
+    thread_write_at_address_1b(thread, address + 3, (value >> 24) & 0xff);
+
+    thread_write_at_address_1b(thread, address + 4, (value >> 32) & 0xff);
+    thread_write_at_address_1b(thread, address + 5, (value >> 40) & 0xff);
+    thread_write_at_address_1b(thread, address + 6, (value >> 48) & 0xff);
+    thread_write_at_address_1b(thread, address + 7, (value >> 56) & 0xff);
+}
+
+uint8_t thread_read_at_address_1b(thread_t* thread, uint64_t address)
+{
+    if (thread->cr3 == physical_null)
+    {
+        LOG(WARNING, "Kernel tried to write into a null vas");
+        return 0;
+    }
+
+    uint8_t* ptr = (uint8_t*)virtual_to_physical((uint64_t*)(thread->cr3 + PHYS_MAP_BASE), address);
+
+    return *ptr;
+}
+
+uint64_t thread_read_at_aligned_address_8b(thread_t* thread, uint64_t address)
+{
+    if (thread->cr3 == physical_null)
+    {
+        LOG(WARNING, "thread_write_at_aligned_address_8b: Kernel tried to write into a null vas");
+        return 0;
+    }
+    ASSERT(!(address & 7));
+
+    uint64_t* ptr = (uint64_t*)virtual_to_physical((uint64_t*)(thread->cr3 + PHYS_MAP_BASE), address);
+
+    return *ptr;
+}
+
+uint64_t thread_read_at_address_8b(thread_t* thread, uint64_t address)
+{
+    if (thread->cr3 == physical_null)
+    {
+        LOG(WARNING, "Kernel tried to write into a null vas");
+        return 0;
+    }
+
+    return (((uint64_t)thread_read_at_address_1b(thread, address + 0) <<  0) |
+            ((uint64_t)thread_read_at_address_1b(thread, address + 1) <<  8) |
+            ((uint64_t)thread_read_at_address_1b(thread, address + 2) << 16) |
+            ((uint64_t)thread_read_at_address_1b(thread, address + 3) << 24) |
+            ((uint64_t)thread_read_at_address_1b(thread, address + 4) << 32) |
+            ((uint64_t)thread_read_at_address_1b(thread, address + 5) << 40) |
+            ((uint64_t)thread_read_at_address_1b(thread, address + 6) << 48) |
+            ((uint64_t)thread_read_at_address_1b(thread, address + 7) << 56));
 }

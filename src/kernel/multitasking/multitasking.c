@@ -1,3 +1,5 @@
+#include <vfs/open_file_descriptor_vector_def.h>
+#include <multitasking/virtual_address_space.h>
 #include <multitasking/thread_map.h>
 #include <multitasking/preempt.h>
 #include <multitasking/thread.h>
@@ -10,6 +12,7 @@
 #include <multitasking/queue.h>
 #include <multitasking/multitasking.h>
 #include <multitasking/scheduler.h>
+#include <multitasking/addresses.h>
 
 thread_ref_t current_thread = { NULL };
 
@@ -36,9 +39,11 @@ void context_switch(thread_t* old_tcb, thread_t* next_tcb)
     swapgs();
 }
 
-void switch_task_end(thread_t* next)
+void switch_task_end(thread_t* ignored, thread_t* next)
 {
+    (void)ignored;
     ASSERT(current_thread.ptr);
+    ASSERT(next);
     uint32_t flags = acquire_spinlock_noint(&current_thread.ptr->lock);
     if (!current_thread.ptr->queue)
     {
@@ -66,7 +71,7 @@ void switch_task(void)
     }
     if (next.ptr != current_thread.ptr)
         context_switch(current_thread.ptr, next.ptr);
-    switch_task_end(next.ptr);
+    switch_task_end(current_thread.ptr, next.ptr);
 }
 
 void multitasking_init(void)
@@ -78,11 +83,40 @@ void multitasking_init(void)
 void multitasking_start(void)
 {
     switch_task();
+    __builtin_unreachable();
+}
+
+pid_t generate_pid(void)
+{
+    static pid_t pid = 1;
+    return pid++;
 }
 
 thread_ref_t run_kernel_thread(const char* name, void (*func)(void))
 {
-    (void)name;
-    (void)func;
-    return (thread_ref_t){ NULL };
+    LOG(DEBUG, "Creating kernel task \"%s\" from function", name);
+
+    thread_t* thread = calloc(1, sizeof(*thread));
+    thread_ref_t ref = { thread };
+    if (!thread) return ref;
+    thread->state = TS_RUNNABLE;
+    thread->ring = RING_0;
+    thread->fpu_state = fpu_state_create();
+    thread->lock = SPINLOCK_NOINT_INIT;
+    thread->open_file_table = OPEN_FILE_DESCRIPTOR_ENTRIES_VECTOR_INIT;
+    thread->pid = generate_pid();
+    thread->refcount = 1;
+    thread->running = false;
+    thread_set_name(ref, name);
+    thread->cr3 = create_empty_vas(PG_SUPERVISOR);
+
+    thread->rsp = TASK_STACK_TOP_ADDRESS - 8;
+    thread_setup_stack(thread, (uint64_t)func);
+    bool could_start = move_thread(ref, &runnable_threads_queue, TS_RUNNABLE);
+    ASSERT(could_start);
+    add_thread(ref);
+
+    LOG(DEBUG, "Done");
+
+    return ref;
 }

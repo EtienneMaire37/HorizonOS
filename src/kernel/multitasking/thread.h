@@ -1,7 +1,9 @@
 #pragma once
 
-#include <multicore/spinlock.h>
+#include <debug/out.h>
 #include <stdint.h>
+#include <elf.h>
+#include <multicore/spinlock.h>
 #include <vfs/open_file_descriptor_vector_def.h>
 #include <multitasking/queue.h>
 
@@ -18,6 +20,12 @@ typedef enum
     TS_REAPABLE
 } thread_state_t;
 
+typedef enum
+{
+    RING_0 = 0,
+    RING_3 = 3
+} task_ring_t;
+
 typedef struct thread thread_t;
 typedef struct thread
 {
@@ -28,7 +36,8 @@ typedef struct thread
 
     // task metadata
     char name[THREAD_NAME_MAX];
-
+    task_ring_t ring;
+    
     // context switch related stuff
     uint64_t rsp, cr3;
     uint64_t fs_base, gs_base;
@@ -45,12 +54,31 @@ typedef struct thread
 
 typedef struct
 {
-    _Atomic(thread_t*) ptr;
+    thread_t* ptr;
 } thread_ref_t;
 
 extern const uint64_t task_rsp_offset;
 extern const uint64_t task_cr3_offset;
 
 void thread_delete_ref(thread_ref_t* ref);
+thread_ref_t thread_copy_ref(thread_ref_t ref);
 bool __attribute__((warn_unused_result)) __move_thread(thread_ref_t thread, thread_queue_t* tq, thread_state_t state);
 bool __attribute__((warn_unused_result)) move_thread(thread_ref_t thread, thread_queue_t* tq, thread_state_t state);
+
+void thread_set_name(thread_ref_t ref, const char* name);
+void thread_setup_stack_ex(thread_t* thread,
+    uint64_t entry_point, uint64_t ret_rsp, uint64_t rflags,
+    uint64_t rbx, uint64_t r12, uint64_t r13, uint64_t r14, uint64_t r15, uint64_t rbp);
+void thread_setup_stack(thread_t* thread, uint64_t entry_point);
+
+void thread_stack_push(thread_t* thread, uint64_t value);
+void thread_stack_push_auxv(thread_t* thread, Elf64_auxv_t val);
+
+void thread_write_at_address_1b(thread_t* thread, uint64_t address, uint8_t value);
+void thread_write_at_aligned_address_8b(thread_t* thread, uint64_t address, uint64_t value);
+void thread_write_at_address_8b(thread_t* thread, uint64_t address, uint64_t value);
+
+uint8_t thread_read_at_address_1b(thread_t* thread, uint64_t address);
+uint64_t thread_read_at_aligned_address_8b(thread_t* thread, uint64_t address);
+uint64_t thread_read_at_address_8b(thread_t* thread, uint64_t address);
+

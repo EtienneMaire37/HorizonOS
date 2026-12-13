@@ -20,6 +20,7 @@ typedef struct type##_ll \
 } type##_ll_t; \
 static const type##_ll_t type##_ll_init = LL_INIT; \
 void type##_ll_push_front(type##_ll_t* ll, type data); \
+void __##type##_ll_push_front(type##_ll_t* ll, type data); \
 void type##_ll_run(type##_ll_t* ll, void (*run)(type)); \
 void type##_ll_remove(type##_ll_t* ll, type data); \
 void __##type##_ll_remove(type##_ll_t* ll, type data);
@@ -38,6 +39,15 @@ void type##_ll_push_front(type##_ll_t* ll, type data) \
     new_item->next = ll->first; \
     ll->first = new_item; \
     release_spinlock_noint(&ll->lock, flags); \
+} \
+void __##type##_ll_push_front(type##_ll_t* ll, type data) \
+{ \
+    if (!ll) return; \
+    type##_ll_item_t* new_item = (type##_ll_item_t*)malloc(sizeof(type##_ll_item_t)); \
+    if (!new_item) abort(); \
+    new_item->data = ____##type##_ll_copy ? ____##type##_ll_copy(data) : data; \
+    new_item->next = ll->first; \
+    ll->first = new_item; \
 } \
 void type##_ll_run(type##_ll_t* ll, void (*run)(type)) \
 { \

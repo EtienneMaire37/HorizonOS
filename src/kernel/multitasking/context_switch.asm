@@ -51,4 +51,6 @@ dont_save_context2:
     pop r12
     pop rbx
 
+; very important note: $rdi and $rsi are still unchanged, which allow us to pass them to the switch_task_end
+; function for threads that were just created
     ret

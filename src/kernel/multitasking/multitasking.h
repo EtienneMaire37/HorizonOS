@@ -10,9 +10,12 @@ extern thread_queue_t runnable_threads_queue;
 
 void multitasking_init(void);
 void multitasking_start(void);
+pid_t generate_pid(void);
 
 extern void ___context_switch_registers_and_vas(thread_t* old_tcb, thread_t* next_tcb);
+extern void iretq_instruction(void);
 void context_switch(thread_t* old_tcb, thread_t* next_tcb);
+void switch_task_end(thread_t* ignored, thread_t* next);
 void switch_task(void);
 
 thread_ref_t run_kernel_thread(const char* name, void (*func)(void));
