@@ -73,7 +73,7 @@ void apic_timer_add_new_deadline(uint64_t tsc_deadline)
     LOG(TRACE, "apic_timer_add_new_deadline(%" PRId64 ")", tsc_deadline);
     if (tsc_deadline == 0) return;
     uint32_t flags = acquire_spinlock_noint(&tsc_deadlines.lock);
-    size_t len = __vector_u64_size(&tsc_deadlines);
+    size_t len = tsc_deadlines.size;
     if (len == 0 || tsc_deadline < target_deadline)
         __vector_u64_push_back(&tsc_deadlines, tsc_deadline);
     else
@@ -97,7 +97,7 @@ void apic_timer_add_new_deadline(uint64_t tsc_deadline)
                         return;
                     }
                     __vector_u64_push_back(&tsc_deadlines, 0);
-                    memmove((uint8_t*)tsc_deadlines.data + sizeof(uint64_t) * (i + 2), tsc_deadlines.data + sizeof(uint64_t) * (i + 1), (len - i - 1) * sizeof(uint64_t));
+                    memmove((uint8_t*)tsc_deadlines.data + sizeof(uint64_t) * (i + 2), tsc_deadlines.data + (i + 1), (len - i - 1) * sizeof(uint64_t));
                     *__vector_u64_at(&tsc_deadlines, i + 1) = tsc_deadline;
                     break;
                 }
@@ -117,7 +117,7 @@ void apic_timer_handle_irq(void)
     size_t len;
     while (true)
     {
-        len = __vector_u64_size(&tsc_deadlines);
+        len = tsc_deadlines.size;
         if (len == 0)
             break;
         uint64_t new_deadline = *__vector_u64_at(&tsc_deadlines, len - 1);

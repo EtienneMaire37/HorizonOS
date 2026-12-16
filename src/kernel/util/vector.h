@@ -11,7 +11,7 @@ typedef struct \
 { \
     size_t size; \
     size_t alloc; \
-    uint8_t* data; \
+    type* data; \
     spinlock_noint_t lock; \
 } vector_##name##_t; \
 static const vector_##name##_t vector_##name##_init = {.size = 0, .alloc = 0, .data = NULL, .lock = SPINLOCK_NOINT_INIT}; \
@@ -27,13 +27,12 @@ static inline __attribute__((always_inline)) void vector_##name##_clear(vector_#
 static inline __attribute__((always_inline)) void __vector_##name##_push_back(vector_##name##_t* vec, type new) \
 { \
     ASSERT(vec); \
-    if (vec->size + sizeof(type) > vec->alloc) \
+    if (vec->size + 1 > vec->alloc) \
     { \
-        vec->alloc = (vec->alloc == 0) ? (VEC_MIN_ALLOC * sizeof(type)) : (vec->alloc * 2); \
-        vec->data = realloc(vec->data, vec->alloc); \
+        vec->alloc = (vec->alloc == 0) ? VEC_MIN_ALLOC : (vec->alloc * 2); \
+        vec->data = realloc(vec->data, vec->alloc * sizeof(type)); \
     } \
-    *(type*)&vec->data[vec->size] = new; \
-    vec->size += sizeof(type); \
+    vec->data[vec->size++] = new; \
 } \
 static inline __attribute__((always_inline)) void vector_##name##_push_back(vector_##name##_t* vec, type new) \
 { \
@@ -45,14 +44,14 @@ static inline __attribute__((always_inline)) void vector_##name##_push_back(vect
 static inline __attribute__((always_inline)) void __vector_##name##_pop_back(vector_##name##_t* vec) \
 { \
     ASSERT(vec); \
-    if ((vec->size - sizeof(type)) * 4 <= vec->alloc) \
+    if ((vec->size - 1) * 4 <= vec->alloc) \
     { \
         vec->alloc = vec->alloc / 2; \
-        if (vec->alloc < (VEC_MIN_ALLOC * sizeof(type))) \
-            vec->alloc = (VEC_MIN_ALLOC * sizeof(type)); \
-        vec->data = realloc(vec->data, vec->alloc); \
+        if (vec->alloc < VEC_MIN_ALLOC) \
+            vec->alloc = VEC_MIN_ALLOC; \
+        vec->data = realloc(vec->data, vec->alloc * sizeof(type)); \
     } \
-    vec->size -= sizeof(type); \
+    vec->size--; \
 } \
 static inline __attribute__((always_inline)) void vector_##name##_pop_back(vector_##name##_t* vec) \
 { \
@@ -63,10 +62,6 @@ static inline __attribute__((always_inline)) void vector_##name##_pop_back(vecto
 } \
 static inline __attribute__((always_inline)) type* __vector_##name##_at(vector_##name##_t* vec, size_t index) \
 { \
-    assert (index * sizeof(type) < vec->size); \
-    return (type*)&vec->data[sizeof(type) * index]; \
-} \
-static inline __attribute__((always_inline)) size_t __vector_##name##_size(vector_##name##_t* vec) \
-{ \
-    return vec->size / sizeof(type); \
-}
+    assert (index < vec->size); \
+    return &vec->data[index]; \
+} 

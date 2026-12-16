@@ -1,8 +1,5 @@
 CompileFlags:
   Compiler: ./hostoolchain/usr/bin/x86_64-horizonos-gcc
-  Add:
-    - -ferror-limit=0
-    - -Isrc/kernel
 ---
 If:
   PathMatch: .*\.h
@@ -10,8 +7,6 @@ CompileFlags:
   Add:
     - -x
     - c
-    - -std=gnu11
-    - -ferror-limit=0
 ---
 Diagnostics:
   Suppress:

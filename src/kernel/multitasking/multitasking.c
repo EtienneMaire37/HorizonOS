@@ -32,27 +32,38 @@ void context_switch(thread_t* old_tcb, thread_t* next_tcb)
     }
 
     ___context_switch_registers_and_vas(old_tcb, next_tcb);
-
-    fpu_restore_state(next_tcb->fpu_state);
-    wrfsbase(next_tcb->fs_base);
-    wrgsbase(next_tcb->gs_base);
-    swapgs();
 }
 
-void switch_task_end(thread_t* current, thread_t* next)
+void context_switch_end(thread_t* next)
 {
     ASSERT(next);
-    if (current)
+
+    fpu_restore_state(next->fpu_state);
+    wrfsbase(next->fs_base);
+    wrgsbase(next->gs_base);
+    swapgs();
+}
+void switch_task_end(thread_t* next)
+{
+    ASSERT(next);
+
+    if (current_thread.ptr)
     {
-        uint32_t flags = acquire_spinlock_noint(&current->lock);
-        if (!current->queue)
-        {
-            bool ignore = __move_thread(current_thread, &runnable_threads_queue, TS_RUNNABLE);
-            current->running = false;
-        }
-        thread_delete_ref(&current_thread);
+        uint32_t flags = acquire_spinlock_noint(&current_thread.ptr->lock);
+        if (next != current_thread.ptr)
+            current_thread.ptr->running = false;
+        release_spinlock_noint(&current_thread.ptr->lock, flags);
     }
+    thread_delete_ref(&current_thread);
     current_thread.ptr = next;
+    LOG(TRACE, "Switched to thread \"%s\"", next->name);
+}
+
+void context_switch_and_switch_task_end(thread_t* prev, thread_t* next)
+{
+    (void)prev;
+    context_switch_end(next);
+    switch_task_end(next);
 }
 
 void switch_task(void)
@@ -64,15 +75,33 @@ void switch_task(void)
     }
     // Interrupts NEED to be enabled for idle time to work properly
     ASSERT(get_rflags() & (1 << 9));
+
+    if (current_thread.ptr)
+    {
+        uint32_t flags = acquire_spinlock_noint(&current_thread.ptr->lock);
+        if (current_thread.ptr->state == TS_RUNNABLE)
+        {
+            bool ignore = __move_thread(current_thread, &runnable_threads_queue, TS_RUNNABLE);
+        }
+        release_spinlock_noint(&current_thread.ptr->lock, flags);
+    }
+
+    thread_t* cur = current_thread.ptr;
+
     thread_ref_t next = schedule();
     while (!next.ptr)
     {
+        LOG(TRACE, "Scheduler picked idle time");
         hlt();
         next = schedule();
     }
+    LOG(TRACE, "Scheduler picked process \"%s\"", next.ptr->name);
     if (next.ptr != current_thread.ptr)
+    {
         context_switch(current_thread.ptr, next.ptr);
-    switch_task_end(current_thread.ptr, next.ptr);
+        context_switch_end(cur);
+    }
+    switch_task_end(cur);
 }
 
 void multitasking_init(void)

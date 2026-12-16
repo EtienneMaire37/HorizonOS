@@ -1,3 +1,6 @@
+#include <time/time.h>
+#include <cpu/tsc.h>
+#include <pic/timer.h>
 #include <multitasking/multitasking.h>
 #include <multitasking/virtual_address_space.h>
 #include <multitasking/queue.h>
@@ -5,6 +8,7 @@
 #include <gdt/gdt.h>
 #include <multicore/spinlock.h>
 #include <multitasking/thread.h>
+#include <multitasking/poll.h>
 #include <fpu/fpu.h>
 #include <string.h>
 #include <stdlib.h>
@@ -26,19 +30,17 @@ void thread_delete_ref(thread_ref_t* ref)
 {
     if (!ref) return;
     if (!ref->ptr) return;
-    uint32_t flags = acquire_spinlock_noint(&ref->ptr->lock);
-    if (ref->ptr->refcount-- <= 0)
-        ___thread_free(*ref);
-    else
-        release_spinlock_noint(&ref->ptr->lock, flags);
+    if (__atomic_sub_fetch(&ref->ptr->refcount, 1, __ATOMIC_RELEASE) <= 0)
+    {
+        // Same as with the other refcounting implementation
+        // ___thread_free(*ref);
+    }
     ref->ptr = NULL;
 }
 thread_ref_t thread_copy_ref(thread_ref_t ref)
 {
     if (!ref.ptr) return (thread_ref_t){ NULL };
-    uint32_t flags = acquire_spinlock_noint(&ref.ptr->lock);
-    ref.ptr->refcount++;
-    release_spinlock_noint(&ref.ptr->lock, flags);
+    __atomic_fetch_add(&ref.ptr->refcount, 1, __ATOMIC_ACQUIRE);
     return ref;
 }
 
@@ -95,7 +97,7 @@ void thread_setup_stack_ex(thread_t* thread,
     thread_stack_push(thread, entry_point);
 
     thread_stack_push(thread, (uint64_t)iretq_instruction);
-    thread_stack_push(thread, (uint64_t)switch_task_end);
+    thread_stack_push(thread, (uint64_t)context_switch_and_switch_task_end);
 
     thread_stack_push(thread, rbx);             // rbx
     thread_stack_push(thread, r12);             // r12
@@ -214,4 +216,42 @@ uint64_t thread_read_at_address_8b(thread_t* thread, uint64_t address)
             ((uint64_t)thread_read_at_address_1b(thread, address + 5) << 40) |
             ((uint64_t)thread_read_at_address_1b(thread, address + 6) << 48) |
             ((uint64_t)thread_read_at_address_1b(thread, address + 7) << 56));
+}
+
+void thread_sleep_until_tsc(uint64_t deadline)
+{
+    ASSERT(deadline != NO_TIMEOUT);
+    do
+    {
+        thread_ppoll_until(NULL, 0, deadline, NULL);
+    } while (deadline > rdtsc());
+}
+
+int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
+                       uint64_t deadline,
+                       const sigset_t* sigmask)
+{
+    // IMPORTANT:
+    // TODO: Make sigmask atomic with respect to signals
+    (void)sigmask;
+    
+    uint32_t flags = acquire_spinlock_noint(&poll_queue.lock);
+
+        // I don't think we need to lock the current_thread structure
+        // since we only ever change this value from a single context anyways
+        current_thread.ptr->poll_ret = 0;
+        LOG(TRACE, "Blocking thread \"%s\"", current_thread.ptr->name);
+        bool blocked = move_thread(current_thread, NULL, TS_BLOCKED);
+        if (blocked)
+        {
+            LOG(TRACE, "Moving thread \"%s\" to poll queue", current_thread.ptr->name);
+            apic_timer_add_new_deadline(deadline);
+            __poll_context_ll_push_front(&poll_queue, (poll_context){ .pid = current_thread.ptr->pid, .fds = fds, .nfds = nfds, .tsc_deadline = deadline });
+        }
+
+    release_spinlock_noint(&poll_queue.lock, flags);
+
+    switch_task();
+
+    return current_thread.ptr->poll_ret;
 }

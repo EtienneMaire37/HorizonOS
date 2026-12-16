@@ -15,7 +15,9 @@ pid_t generate_pid(void);
 extern void ___context_switch_registers_and_vas(thread_t* old_tcb, thread_t* next_tcb);
 extern void iretq_instruction(void);
 void context_switch(thread_t* old_tcb, thread_t* next_tcb);
-void switch_task_end(thread_t* ignored, thread_t* next);
+void switch_task_end(thread_t* next);
+void context_switch_end(thread_t* next);
+void context_switch_and_switch_task_end(thread_t* prev, thread_t* next);
 void switch_task(void);
 
 thread_ref_t run_kernel_thread(const char* name, void (*func)(void));

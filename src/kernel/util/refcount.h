@@ -27,7 +27,6 @@ typedef struct struct_name##_counter \
     int strong, total; \
     void (*free)(struct_name##_strong_ref_t); \
     struct_name##_t* ptr; \
-    bool freed; \
     spinlock_noint_t lock; \
 } struct_name##_counter_t;
 #define DEFINE_REFCOUNT_INC2(struct_name, create_params) \
@@ -51,7 +50,6 @@ struct_name##_strong_ref_t struct_name##_create(create_params params)  \
     ts_counter->lock = SPINLOCK_NOINT_INIT; \
     ts_counter->ptr = ts; \
     ts_counter->strong = ts_counter->total = 1; \
-    ts_counter->freed = false; \
     struct_name##_strong_ref_t ref = { ts_counter }; \
     return ref; \
 } \
@@ -113,8 +111,7 @@ void struct_name##_refdec(struct_name##_strong_ref_t* ref) \
     ASSERT(ref->ptr->total >= 0); \
     if (ref->ptr->strong <= 0) \
     { \
-        ref->ptr->freed = true; \
-        ref->ptr->free(*ref); \
+        /* ref->ptr->free(*ref); TODO: Add to a linked list/array of references to free that will get freed by a kernel thread */ \
         ref->ptr->ptr = NULL; \
     } \
     if (ref->ptr->total <= 0) \

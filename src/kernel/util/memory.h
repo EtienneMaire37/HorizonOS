@@ -5,6 +5,11 @@
 #include <debug/out.h>
 #include <multitasking/multitasking.h>
 
+static inline uintptr_t read_ptr_at(void* val)
+{
+    return *(uintptr_t*)val;
+}
+
 static inline void hexdump(void* addr, size_t bytes)
 {
     LOG(DEBUG, "Hexdump [%#" PRIx64 " - %#" PRIx64 "]:", (uint64_t)addr, (uint64_t)addr + bytes - 1);

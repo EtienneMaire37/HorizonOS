@@ -680,9 +680,11 @@ void _start(void)
 
     LOG(TRACE, "Starting kernel threads...");
 
-    // Doesn't work properly because timeslices are not implemented
-    thread_ref_t test_thread  = run_kernel_thread("test", test_function);
-    thread_ref_t test_thread2 = run_kernel_thread("test2", test_function2);
+    // TODO: Add a max timeslice a thread can run for at a time
+    thread_ref_t test_thread = run_kernel_thread("test1", test_function1);
+    thread_delete_ref(&test_thread);
+    test_thread = run_kernel_thread("test2", test_function2);
+    thread_delete_ref(&test_thread);
 
     // LOG(TRACE, "Loading init task...");
 

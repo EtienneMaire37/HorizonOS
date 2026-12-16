@@ -6,6 +6,7 @@
 #include <multicore/spinlock.h>
 #include <vfs/open_file_descriptor_vector_def.h>
 #include <multitasking/queue.h>
+#include <sys/poll.h>
 
 // keep this a multiple of 8 for packing reasons
 #define THREAD_NAME_MAX 64
@@ -14,7 +15,6 @@ typedef enum
 {
     TS_RUNNABLE,
     TS_STOPPED,
-// Not sure if i'll implement polling using the same interface as blocking
     TS_BLOCKED,
     TS_DEAD,
     TS_REAPABLE
@@ -30,6 +30,8 @@ typedef struct thread thread_t;
 typedef struct thread
 {
     // NOTE: Keep this organized for my own sake
+    // TODO: Check whether the performance improvements from having better cache locality by removing padding are worth it
+    
     // synchronization
     spinlock_noint_t lock;
     thread_queue_t* queue;
@@ -43,12 +45,16 @@ typedef struct thread
     uint64_t fs_base, gs_base;
     uint8_t* fpu_state;
 
-    // other stuff
+    // scheduler related stuff
     thread_state_t state;
     pid_t pid;
     bool running;
-    open_file_descriptor_vector_t open_file_table;
 
+    // system call related stuff
+    open_file_descriptor_vector_t open_file_table;
+    int poll_ret;
+
+    // refcount
     int refcount;
 } thread_t;
 
@@ -82,3 +88,8 @@ uint8_t thread_read_at_address_1b(thread_t* thread, uint64_t address);
 uint64_t thread_read_at_aligned_address_8b(thread_t* thread, uint64_t address);
 uint64_t thread_read_at_address_8b(thread_t* thread, uint64_t address);
 
+void thread_sleep_until_tsc(uint64_t deadline);
+// !!! All pointers must point to kernel addresses
+int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
+                       uint64_t deadline,
+                       const sigset_t* sigmask);

@@ -1,3 +1,7 @@
+#include <multitasking/thread.h>
+#include <multitasking/thread_map.h>
+#include <multicore/spinlock.h>
+#include <multitasking/poll.h>
 #include <int/irq.h>
 #include <ps2/ps2.h>
 #include <pic/apic.h>
@@ -18,20 +22,33 @@ void handle_apic_irq(interrupt_registers_t* registers)
     {
         apic_timer_handle_irq();
 
-        // if (multitasking_enabled)
-        // {
-        //     uint64_t tsc = rdtsc();
-        //     uint32_t flags = lock_scheduler();
-        //     __run_it_on_queue(&waiting_for_time_tasks, lambda(void, (thread_t* task)
-        //     {
-        //         if (task->timeout_deadline == NO_TIMEOUT)
-        //             return;
-        //         if (task->timeout_deadline >= tsc)
-        //             return;
-        //         __task_stop_polling(task);
-        //     }));
-        //     unlock_scheduler(flags);
-        // }
+        const uint64_t tsc = rdtsc();
+
+        uint32_t flags = acquire_spinlock_noint(&poll_queue.lock);
+        // TODO: Sort the list for better performance
+        poll_context_ll_item_t* it = poll_queue.first;
+        poll_context_ll_item_t** last = &poll_queue.first;
+        while (it)
+        {
+            poll_context_ll_item_t* cur = it;
+            it = it->next;
+            if (cur->data.tsc_deadline <= tsc)
+            {
+                *last = cur->next;
+                free(cur->data.fds);
+                thread_ref_t thread = get_thread(cur->data.pid);
+                free(cur);
+                if (thread.ptr)
+                {
+                    LOG(TRACE, "Moving thread \"%s\" back to the runnable queue", thread.ptr->name);
+                    bool ign = move_thread(thread, &runnable_threads_queue, TS_RUNNABLE);
+                    thread_delete_ref(&thread);
+                }
+            }
+            else
+                last = &cur->next;
+        }
+        release_spinlock_noint(&poll_queue.lock, flags);
         break;
     }
 

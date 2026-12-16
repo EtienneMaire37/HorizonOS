@@ -143,18 +143,14 @@ horizonos.iso: $(shell find src/system -type f) $(MLIBC_STAMP) resources/pci.ids
 
 	cp -r src/system/* bin/initrd_contents
 
-	cp root/usr/lib/ld.so bin/initrd_contents/usr/lib/ld.so
-	cp root/usr/lib/libc.so bin/initrd_contents/usr/lib/libc.so
-	cp root/usr/lib/libdl.so bin/initrd_contents/usr/lib/libdl.so
+	# cp root/usr/lib/ld.so bin/initrd_contents/usr/lib/ld.so
+	# cp root/usr/lib/libc.so bin/initrd_contents/usr/lib/libc.so
+	# cp root/usr/lib/libdl.so bin/initrd_contents/usr/lib/libdl.so
 
-	mv src/tasks/bin/init bin/initrd_contents/sbin/init
-	cp src/tasks/bin/* bin/initrd_contents/bin/ -r
-	cp bin/initrd_contents/sbin/init src/tasks/bin/init
+	# cp src/tasks/bin/* bin/initrd_contents/bin/ -r
+	# cp bin/initrd_contents/sbin/init src/tasks/bin/init
 
-	cp -r ${SYSROOT_DIR}/usr/bin/* bin/initrd_contents/bin
-
-	rm -f bin/initrd_contents/bin/sh
-	ln -s bash bin/initrd_contents/bin/sh
+	# cp -r ${SYSROOT_DIR}/usr/bin/* bin/initrd_contents/bin
 
 	mkdir -p root/boot
 	cp bin/kernel.elf bin/initrd_contents/boot/kernel.elf

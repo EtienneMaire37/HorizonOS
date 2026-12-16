@@ -27,10 +27,11 @@ void interrupt_handler(interrupt_registers_t* registers)
             registers->error_code, registers->cr2, registers->cr3, registers->rip
 
         if (current_thread.ptr)
+        {
+            LOG(TRACE, "cur: %p", current_thread.ptr);
             LOG(WARNING, "[task \"%s\" (pid %u)]: ", current_thread.ptr->name, current_thread.ptr->pid);
-
-        if (current_thread.ptr)
             CONTINUE_LOG(WARNING, EXCEPTION_LOG_DATA);
+        }
         else
             LOG(WARNING, EXCEPTION_LOG_DATA);
 

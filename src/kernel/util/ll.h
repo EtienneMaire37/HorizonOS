@@ -2,6 +2,7 @@
 #pragma once
 
 #include <multicore/spinlock.h>
+#include <util/memory.h>
 #include <stdlib.h>
 
 #define LL_INIT { NULL, SPINLOCK_NOINT_INIT }
@@ -10,7 +11,11 @@
 typedef struct type##_ll_item type##_ll_item_t; \
 typedef struct type##_ll_item \
 { \
-    type data; \
+    union \
+    { \
+        type data; \
+        uintptr_t ptr_val; \
+    }; \
     type##_ll_item_t* next; \
 } type##_ll_item_t; \
 typedef struct type##_ll \
@@ -69,10 +74,10 @@ void __##type##_ll_remove(type##_ll_t* ll, type data) \
     type##_ll_item_t** last = &ll->first; \
     while (it) \
     { \
-        if (____##type##_ll_compare ? ____##type##_ll_compare(&it->data, &data) : *(uintptr_t*)&it->data == *(uintptr_t*)&data) \
+        if (____##type##_ll_compare ? ____##type##_ll_compare(&it->data, &data) : it->ptr_val == read_ptr_at(&data)) \
         { \
             *last = it->next; \
-            if (____##type##_ll_delete) ____##type##_ll_delete(&data); \
+            if (____##type##_ll_delete) ____##type##_ll_delete(&it->data); \
             free(it); \
             return; \
         } \

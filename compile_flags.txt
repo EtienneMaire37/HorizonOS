@@ -4,3 +4,12 @@
 -Ihostoolchain/usr/bin/../lib/gcc/x86_64-horizonos/15.2.0/include
 -Ihostoolchain/usr/bin/../lib/gcc/x86_64-horizonos/15.2.0/include-fixed
 -Iroot/usr/include
+-Isrc/kernel
+-Wall
+-Wextra
+-Wno-unused-function
+-Wno-unused-variable
+-Wno-address-of-packed-member
+-Wno-format-zero-length
+-Wno-missing-field-initializers
+-ferror-limit=0
