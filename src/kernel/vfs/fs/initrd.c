@@ -27,6 +27,7 @@ int initrd_explore(vnode_strong_ref_t vnode)
         {
             const char* node_name = &initrd_files[i].name[strlen(path) + 1];
             size_t* fs_specific = malloc(sizeof(size_t));
+            ASSERT(fs_specific);
             *fs_specific = i;
             vfs_add_new_child_node(vnode, node_name, &initrd_files[i].st, fs_specific, free);
         }

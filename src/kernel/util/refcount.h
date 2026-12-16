@@ -116,7 +116,8 @@ void struct_name##_refdec(struct_name##_strong_ref_t* ref) \
     } \
     if (ref->ptr->total <= 0) \
     { \
-        free(ref->ptr); \
+        /* free(ref->ptr); Use after free... This implementation is fundamentaly broken */ \
+        /* TODO: Rewrite it all */ \
         return; \
     } \
     release_spinlock_noint(&ref->ptr->lock, flags); \

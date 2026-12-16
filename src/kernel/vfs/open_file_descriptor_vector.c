@@ -154,7 +154,7 @@ int vfs_isatty_ofd(open_file_descriptor_t* ofd)
 int vfs_isatty(int fd)
 {
     open_file_descriptor_entry_t entry = ofdv_get(&current_thread.ptr->open_file_table, fd);
-    int ret = vfs_isatty_ofd(entry.fd.ptr->ptr);
+    int ret = vfs_isatty_ofd(entry.fd.ptr ? entry.fd.ptr->ptr : NULL);
     open_file_descriptor_delete_strong_ref(&entry.fd);
     return ret;
 }
