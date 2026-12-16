@@ -9,28 +9,6 @@ thread_ref_t schedule(void)
 {
     while (true)
     {
-        LOG(TRACE, "schedule.loop:");
-        LOG(TRACE, "runnable_threads_queue:");
-        LOG(TRACE, "{");
-        uint32_t _flags = acquire_spinlock_noint(&runnable_threads_queue.lock);
-        for (size_t i = 0; i < runnable_threads_queue.size; i++)
-            LOG(TRACE, "    %d%s", runnable_threads_queue.data[i], i == runnable_threads_queue.size - 1 ? "" : ",");
-        release_spinlock_noint(&runnable_threads_queue.lock, _flags);
-        _flags = acquire_spinlock_noint(&poll_queue.lock);
-        LOG(TRACE, "}");
-        
-        LOG(TRACE, "poll_queue:");
-        LOG(TRACE, "{");
-        poll_context_ll_item_t* it = poll_queue.first;
-        while (it)
-        {
-            LOG(TRACE, "    %d%s", it->data.pid, !it->next ? "" : ",");
-            it = it->next;
-        }
-        release_spinlock_noint(&poll_queue.lock, _flags);
-        LOG(TRACE, "}");
-
-
         uint32_t flags = acquire_spinlock_noint(&runnable_threads_queue.lock);
         pid_t pid = runnable_threads_queue.data && runnable_threads_queue.size > 0 ? runnable_threads_queue.data[0] : -1;
         if (pid == -1)
