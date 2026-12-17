@@ -56,7 +56,7 @@ void switch_task_end(thread_t* next)
     }
     thread_delete_ref(&current_thread);
     current_thread.ptr = next;
-    LOG(TRACE, "Switched to thread \"%s\"", next->name);
+    // LOG(TRACE, "Switched to thread \"%s\"", next->name);
 }
 
 void context_switch_and_switch_task_end(thread_t* prev, thread_t* next)
@@ -91,11 +91,11 @@ void switch_task(void)
     thread_ref_t next = schedule();
     while (!next.ptr)
     {
-        LOG(TRACE, "Scheduler picked idle time");
+        // LOG(TRACE, "Scheduler picked idle time");
         hlt();
         next = schedule();
     }
-    LOG(TRACE, "Scheduler picked process \"%s\"", next.ptr->name);
+    // LOG(TRACE, "Scheduler picked process \"%s\"", next.ptr->name);
     if (next.ptr != current_thread.ptr)
     {
         context_switch(current_thread.ptr, next.ptr);

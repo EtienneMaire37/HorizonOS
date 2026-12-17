@@ -13,7 +13,7 @@ thread_ref_t schedule(void)
         pid_t pid = runnable_threads_queue.data && runnable_threads_queue.size > 0 ? runnable_threads_queue.data[0] : -1;
         if (pid == -1)
         {
-            LOG(TRACE, "No thread in runnable queue");
+            // LOG(TRACE, "No thread in runnable queue");
             release_spinlock_noint(&runnable_threads_queue.lock, flags);
             return (thread_ref_t){ NULL };
         }
@@ -24,17 +24,17 @@ thread_ref_t schedule(void)
         thread_ref_t thread = get_thread(pid);
         if (!thread.ptr) continue;
         flags = acquire_spinlock_noint(&thread.ptr->lock);
-        LOG(TRACE, "Found candidate to run \"%s\"", thread.ptr->name);
+        // LOG(TRACE, "Found candidate to run \"%s\"", thread.ptr->name);
         if (thread.ptr->state != TS_RUNNABLE)
         {
-            LOG(TRACE, "Not runnable");
+            // LOG(TRACE, "Not runnable");
             release_spinlock_noint(&thread.ptr->lock, flags);
             thread_delete_ref(&thread);
             continue;
         }
         if (thread.ptr->running && thread.ptr != current_thread.ptr)
         {
-            LOG(TRACE, "Already running");
+            // LOG(TRACE, "Already running");
             thread.ptr->queue = NULL;
             bool ign = __move_thread(thread, &runnable_threads_queue, TS_RUNNABLE);
             release_spinlock_noint(&thread.ptr->lock, flags);

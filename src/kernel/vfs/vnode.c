@@ -726,7 +726,6 @@ int _vfs_create(const char* name, vnode_strong_ref_t parent, mode_t mode, uid_t 
         release_spinlock_noint(&parent.ptr->ptr->exploration_lock, flags);
         return ret;
     }
-    LOG(TRACE, "Adding vnode to tree...");
     ret = vfs_add_new_child_node_ex(parent, name, (inode_strong_ref_t){ NULL }, st, .fs_specific = fs_specific, .free_fs_specific_data = free_fs_specific_data, .explored = true, .isatty = params.isatty, .read = params.read, .write = params.write);
     release_spinlock_noint(&parent.ptr->ptr->exploration_lock, flags);
     return ret;

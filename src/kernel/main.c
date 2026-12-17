@@ -15,8 +15,6 @@
 extern char kernel_start, kernel_end;
 void *kernel_start_ptr, *kernel_end_ptr;
 
-char** environ = NULL;
-
 #include <cpu/temp.h>
 #include <cpu/util.h>
 #include <pic/timer.h>
@@ -96,6 +94,16 @@ void _start(void)
 
     if (!is_bsp()) // * SMP not supported for now
         halt();
+
+    uint64_t cpu_count = 1;
+    if (mp_request.response && mp_request.response->cpus)
+    {
+        cpu_count = mp_request.response->cpu_count;
+        // Start APs
+        // Even though we don't use them for now it makes them halt to not waste power
+        for (uint64_t i = 0; i < cpu_count; i++)
+            __atomic_store_n(&mp_request.response->cpus[i]->goto_address, (limine_goto_address)_start, __ATOMIC_SEQ_CST);
+    }
 
     LOG(DEBUG, "_start");
 
@@ -434,8 +442,8 @@ void _start(void)
 
     LOG(INFO, "cpu_id : %u", lapic_get_cpu_id());
 
-    printf("1/%" PRIu64 " core%s running\n", mp_request.response->cpu_count, mp_request.response->cpu_count == 1 ? "" : "s");
-    LOG(INFO, "1/%" PRIu64 " core%s running", mp_request.response->cpu_count, mp_request.response->cpu_count == 1 ? "" : "s");
+    printf("1/%" PRIu64 " core%s running\n", cpu_count, cpu_count == 1 ? "" : "s");
+    LOG(INFO, "1/%" PRIu64 " core%s running", cpu_count, cpu_count == 1 ? "" : "s");
 
     printf("CPU manufacturer id : ");
     tty_set_color(FG_LIGHTRED, BG_BLACK);

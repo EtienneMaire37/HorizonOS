@@ -12,3 +12,5 @@ Diagnostics:
   Suppress:
     - illegal_initializer_type
     - init_element_not_constant
+    - builtin_fn_use
+    - function_definition_not_allowed

@@ -9,7 +9,7 @@
 // me when the kernel has a celeste reference
 void __attribute__((noreturn)) test_function1(void)
 {
-    int i = 0;
+    uint64_t i = 0;
     const uint64_t base = rdtsc();
     while ((volatile bool)true)
     {
@@ -22,7 +22,7 @@ void __attribute__((noreturn)) test_function1(void)
 
 void __attribute__((noreturn)) test_function2(void)
 {
-    int i = 0;
+    uint64_t i = 0;
     const uint64_t base = rdtsc();
     while ((volatile bool)true)
     {

@@ -240,11 +240,11 @@ int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
         // I don't think we need to lock the current_thread structure
         // since we only ever change this value from a single context anyways
         current_thread.ptr->poll_ret = 0;
-        LOG(TRACE, "Blocking thread \"%s\"", current_thread.ptr->name);
+        // LOG(TRACE, "Blocking thread \"%s\"", current_thread.ptr->name);
         bool blocked = move_thread(current_thread, NULL, TS_BLOCKED);
         if (blocked)
         {
-            LOG(TRACE, "Moving thread \"%s\" to poll queue", current_thread.ptr->name);
+            // LOG(TRACE, "Moving thread \"%s\" to poll queue", current_thread.ptr->name);
             apic_timer_add_new_deadline(deadline);
             __poll_context_ll_push_front(&poll_queue, (poll_context){ .pid = current_thread.ptr->pid, .fds = fds, .nfds = nfds, .tsc_deadline = deadline });
         }

@@ -232,7 +232,6 @@ void apic_map_irq_from_source(int irq_number, int isr_number)
     uint64_t redirection_entry = ioapic_read_redirection_entry(ioapic, gsi - ioapic_entry->gsi_base);
     ioapic_write_redirection_entry(ioapic, gsi - ioapic_entry->gsi_base,
         (redirection_entry & (0x00FFFFFFFFFE0000)) |
-        APIC_PS2_1_INT |
         APIC_DELIVERY_FIXED |
         APIC_DESTINATION_PHYSICAL |
         APIC_POLARITY_ACTIVE_HIGH |

@@ -61,16 +61,9 @@ void __apic_timer_set_next_deadline(uint64_t tsc_deadline)
     wrmsr(IA32_TSC_DEADLINE_MSR, tsc_deadline);
 }
 
-void apic_timer_set_next_deadline(uint64_t tsc_deadline)
-{
-    uint32_t flags = acquire_spinlock_noint(&tsc_deadlines.lock);
-    __apic_timer_set_next_deadline(tsc_deadline);
-    release_spinlock_noint(&tsc_deadlines.lock, flags);
-}
-
 void apic_timer_add_new_deadline(uint64_t tsc_deadline)
 {
-    LOG(TRACE, "apic_timer_add_new_deadline(%" PRId64 ")", tsc_deadline);
+    // LOG(TRACE, "apic_timer_add_new_deadline(%" PRId64 ")", tsc_deadline);
     if (tsc_deadline == 0) return;
     uint32_t flags = acquire_spinlock_noint(&tsc_deadlines.lock);
     size_t len = tsc_deadlines.size;

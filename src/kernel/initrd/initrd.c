@@ -24,7 +24,7 @@ void initrd_parse(uint64_t initrd_start, uint64_t initrd_size)
         size_t filesize = ustar_get_number(header->size, sizeof(header->size));
         size_t blocks = (filesize + 511) / 512;
         // Skip "./"
-        if (!(header->name[0] != 0 && header->name[1] != 0))
+        if (!(header->name[0] != 0 && header->name[1] != 0 && strcmp(&header->name[1], "/")))
         {
             header += blocks + 1;
             continue;

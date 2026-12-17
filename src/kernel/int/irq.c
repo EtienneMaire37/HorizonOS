@@ -40,7 +40,7 @@ void handle_apic_irq(interrupt_registers_t* registers)
                 free(cur);
                 if (thread.ptr)
                 {
-                    LOG(TRACE, "Moving thread \"%s\" back to the runnable queue", thread.ptr->name);
+                    // LOG(TRACE, "Moving thread \"%s\" back to the runnable queue", thread.ptr->name);
                     bool ign = move_thread(thread, &runnable_threads_queue, TS_RUNNABLE);
                     thread_delete_ref(&thread);
                 }
