@@ -93,15 +93,7 @@ typedef struct __attribute__((packed)) io_apic_registers
 #define IOAPICREDTBL(n)   (0x10 + 2 * n)
 
 #define APIC_DELIVERY_FIXED (0b000ULL << 8)
-
 #define APIC_DESTINATION_PHYSICAL   (0ULL << 11)
-
 #define APIC_POLARITY_ACTIVE_HIGH   (0ULL << 13)
-
 #define APIC_TRIGGER_EDGE           (0ULL << 15)
-
 #define APIC_MASK_ENABLED           (0ULL << 16)
-
-#define APIC_TIMER_INT  0x80
-#define APIC_PS2_1_INT  0x81
-#define APIC_PS2_2_INT  0x82

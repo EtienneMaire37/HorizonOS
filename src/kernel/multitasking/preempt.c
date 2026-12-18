@@ -17,7 +17,7 @@ uint32_t disable_preemption()
 void enable_preemption(uint32_t flags)
 {
     int ret = --preemt_disable_depth;
-    ASSERT(ret >= 0);
+    ASSUME(ret >= 0);
     if (ret == 0)
     {
         set_rflags_if(flags);

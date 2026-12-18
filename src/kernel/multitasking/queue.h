@@ -12,7 +12,7 @@ typedef vector_pid_t thread_queue_t;
 // A thread can only be in a single thread queue at once which simplifies a bunch of stuff
 static inline bool thread_queue_remove_pid(thread_queue_t* queue, pid_t pid)
 {
-    ASSERT(queue);
+    ASSUME(queue);
     bool ret = false;
     uint32_t flags = acquire_spinlock_noint(&queue->lock);
     for (size_t i = 0; i < queue->size; i++)
@@ -32,6 +32,6 @@ end:
 }
 static inline void thread_queue_add_pid(thread_queue_t* queue, pid_t pid)
 {
-    ASSERT(queue);
+    ASSUME(queue);
     vector_pid_push_back(queue, pid);
 }

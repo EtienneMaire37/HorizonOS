@@ -1,3 +1,4 @@
+#include <hal/generic_timer.h>
 #include <cpu/tsc.h>
 #include <multitasking/thread.h>
 #include <multitasking/kernel_threads.h>
@@ -9,12 +10,13 @@
 // me when the kernel has a celeste reference
 void __attribute__((noreturn)) test_function1(void)
 {
-    uint64_t i = 0;
-    const uint64_t base = rdtsc();
+    uint64_t i = 1;
+    const generic_timestamp_t base = hal_getmonotonic();
     while ((volatile bool)true)
     {
         printf("Hello from test thread 1!\n");
-        thread_sleep_until_tsc(base + i * tsc_cycles_per_second / 5);
+        LOG(TRACE, "Hello from thread 1!");
+        thread_sleep_until(base + i * milliseconds_to_generic_timestamp(1000) / 5);
         i++;
     }
     __builtin_unreachable();
@@ -22,12 +24,13 @@ void __attribute__((noreturn)) test_function1(void)
 
 void __attribute__((noreturn)) test_function2(void)
 {
-    uint64_t i = 0;
-    const uint64_t base = rdtsc();
+    uint64_t i = 1;
+    const generic_timestamp_t base = hal_getmonotonic();
     while ((volatile bool)true)
     {
         printf("Hello from test thread 2!\n");
-        thread_sleep_until_tsc(base + i * tsc_cycles_per_second / 3);
+        LOG(TRACE, "Hello from thread 2!");
+        thread_sleep_until(base + i * milliseconds_to_generic_timestamp(1000) / 3);
         i++;
     }
     __builtin_unreachable();

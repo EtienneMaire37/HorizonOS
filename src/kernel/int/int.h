@@ -64,6 +64,10 @@ typedef struct __attribute__((packed)) interrupt_registers
 #define VMM_COMMUNICATION_EXCEPTION         29
 #define SECURITY_EXCEPTION                  30
 
+#define APIC_TIMER_INT  0x80
+#define APIC_PS2_1_INT  0x81
+#define APIC_PS2_2_INT  0x82
+
 static inline const char* get_error_message(uint32_t fault, uint32_t error_code)
 {
     if (fault == PAGE_FAULT)
@@ -104,7 +108,7 @@ static inline const char* get_error_message(uint32_t fault, uint32_t error_code)
 }
 static inline int get_signal_from_exception(interrupt_registers_t* registers)
 {
-    ASSERT(registers);
+    ASSUME(registers);
 
     switch (registers->interrupt_number)
     {

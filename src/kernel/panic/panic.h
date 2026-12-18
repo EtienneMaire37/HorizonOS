@@ -5,10 +5,10 @@
 #include <cpu/segbase.h>
 #include <util/defs.h>
 
-#define PANIC_INVALID           0
-#define PANIC_DEBUG             1
-#define PANIC_STCK_CHK_FAIL     2
-#define PANIC_OUT_OF_MEMORY     3
+#define PANIC_INVALID          0
+#define PANIC_DEBUG            1
+#define PANIC_STCK_CHK_FAIL    2
+#define PANIC_OUT_OF_MEMORY    3
 
 static inline const char* get_panic_message(int err)
 {
@@ -39,4 +39,5 @@ void __attribute__((noreturn)) kernel_panic_ex(interrupt_registers_t* registers,
 static inline void __attribute__((noreturn)) kernel_panic(interrupt_registers_t* registers)
 {
     kernel_panic_ex(registers, 0);
+    __builtin_unreachable();
 }

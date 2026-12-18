@@ -18,7 +18,7 @@
 
 open_file_descriptor_t* ___open_file_descriptor_create(open_file_descriptor_create_params_t params)
 {
-    ASSERT(params.st);
+    ASSUME(params.st);
     open_file_descriptor_t* ofd = calloc(1, sizeof(open_file_descriptor_t));
     if (!ofd) return NULL;
     ofd->st = *params.st;
@@ -31,7 +31,7 @@ open_file_descriptor_t* ___open_file_descriptor_create(open_file_descriptor_crea
 
 int ofdv_open(open_file_descriptor_vector_t* vec, open_file_descriptor_entry_t entry)
 {
-    ASSERT(entry.fd.ptr);
+    ASSUME(entry.fd.ptr);
     uint32_t flags = acquire_spinlock_noint(&vec->lock);
     for (size_t i = 0; i < vec->size; i++)
     {

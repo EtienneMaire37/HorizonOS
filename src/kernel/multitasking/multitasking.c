@@ -1,3 +1,4 @@
+#include <cpu/util.h>
 #include <vfs/open_file_descriptor_vector_def.h>
 #include <multitasking/virtual_address_space.h>
 #include <multitasking/thread_map.h>
@@ -21,7 +22,7 @@ thread_queue_t runnable_threads_queue = { 0, 0, NULL };
 
 void context_switch(thread_t* old_tcb, thread_t* next_tcb)
 {
-    ASSERT(next_tcb);
+    ASSUME(next_tcb);
     
     swapgs();
     if (old_tcb)
@@ -36,7 +37,7 @@ void context_switch(thread_t* old_tcb, thread_t* next_tcb)
 
 void context_switch_end(thread_t* next)
 {
-    ASSERT(next);
+    ASSUME(next);
 
     fpu_restore_state(next->fpu_state);
     wrfsbase(next->fs_base);
@@ -45,7 +46,7 @@ void context_switch_end(thread_t* next)
 }
 void switch_task_end(thread_t* next)
 {
-    ASSERT(next);
+    ASSUME(next);
 
     if (current_thread.ptr)
     {
@@ -74,7 +75,7 @@ void switch_task(void)
         return;
     }
     // Interrupts NEED to be enabled for idle time to work properly
-    ASSERT(get_rflags() & (1 << 9));
+    ASSUME(get_rflags() & (1 << 9));
 
     if (current_thread.ptr)
     {
@@ -88,13 +89,18 @@ void switch_task(void)
 
     thread_t* cur = current_thread.ptr;
 
+    disable_interrupts();
     thread_ref_t next = schedule();
     while (!next.ptr)
     {
         // LOG(TRACE, "Scheduler picked idle time");
-        hlt();
+        
+        // NOTE: interrupt shadowing trickery to avoid race conditions
+        enable_interrupts_and_hlt();
+        disable_interrupts();
         next = schedule();
     }
+    enable_interrupts();
     // LOG(TRACE, "Scheduler picked process \"%s\"", next.ptr->name);
     if (next.ptr != current_thread.ptr)
     {
@@ -143,7 +149,7 @@ thread_ref_t run_kernel_thread(const char* name, void (*func)(void))
     thread->rsp = TASK_STACK_TOP_ADDRESS - 8;
     thread_setup_stack(thread, (uint64_t)func);
     bool could_start = move_thread(ref, &runnable_threads_queue, TS_RUNNABLE);
-    ASSERT(could_start);
+    ASSUME(could_start);
     add_thread(ref);
 
     LOG(DEBUG, "Done");

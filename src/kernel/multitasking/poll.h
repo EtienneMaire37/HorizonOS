@@ -9,7 +9,7 @@ typedef struct
     pid_t pid;
     struct pollfd* fds;
     nfds_t nfds;
-    uint64_t tsc_deadline;
+    generic_timestamp_t deadline;
 } poll_context;
 
 DEFINE_LL_INCL(poll_context)

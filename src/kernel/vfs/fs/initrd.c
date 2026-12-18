@@ -27,7 +27,7 @@ int initrd_explore(vnode_strong_ref_t vnode)
         {
             const char* node_name = &initrd_files[i].name[strlen(path) + 1];
             size_t* fs_specific = malloc(sizeof(size_t));
-            ASSERT(fs_specific);
+            ASSUME(fs_specific);
             *fs_specific = i;
             vfs_add_new_child_node(vnode, node_name, &initrd_files[i].st, fs_specific, free);
         }
@@ -36,7 +36,7 @@ int initrd_explore(vnode_strong_ref_t vnode)
 }
 ssize_t initrd_read(inode_strong_ref_t inode, void* buf, size_t count, off_t offset)
 {
-    ASSERT(inode.ptr);
+    ASSUME(inode.ptr);
     if (offset < 0) return -EINVAL;
     initrd_file_t* file = &initrd_files[*(size_t*)inode.ptr->ptr->fs_specific];
     size_t filesize =    S_ISLNK(file->st.st_mode) ? strlen(file->link) :

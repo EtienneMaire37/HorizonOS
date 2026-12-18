@@ -61,7 +61,7 @@ extern bool pat_enabled;
 
 static inline uint64_t get_physical_address_mask(void)
 {
-    ASSERT(physical_address_width != 0);
+    ASSUME(physical_address_width != 0);
     return (physical_address_width >= 64) ? UINT64_MAX : ((1ULL << physical_address_width) - 1);
 }
 

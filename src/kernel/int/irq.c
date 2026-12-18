@@ -1,3 +1,4 @@
+#include <hal/generic_timer.h>
 #include <multitasking/thread.h>
 #include <multitasking/thread_map.h>
 #include <multicore/spinlock.h>
@@ -12,15 +13,16 @@
 #include <util/lambda.h>
 #include <multitasking/queue.h>
 #include <vfs/open_file_descriptor_vector.h>
+#include <hal/generic_timer.h>
 
 void handle_apic_irq(interrupt_registers_t* registers)
 {
     bool sigint = false;
     switch (registers->interrupt_number)
     {
-    case APIC_TIMER_INT:
+    case GENERIC_TIMER_INT:
     {
-        apic_timer_handle_irq();
+        hal_timer_handle_irq();
 
         const uint64_t tsc = rdtsc();
 
@@ -32,7 +34,7 @@ void handle_apic_irq(interrupt_registers_t* registers)
         {
             poll_context_ll_item_t* cur = it;
             it = it->next;
-            if (cur->data.tsc_deadline <= tsc)
+            if (cur->data.deadline <= tsc)
             {
                 *last = cur->next;
                 free(cur->data.fds);

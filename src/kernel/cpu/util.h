@@ -11,8 +11,9 @@ typedef uint64_t virtual_address_t;
 
 extern uint64_t* global_cr3;
 
-#define enable_interrupts()     do { asm volatile ("sti"); } while (0)
-#define disable_interrupts()    do { asm volatile ("cli"); } while (0)
+#define enable_interrupts()         do { asm volatile ("sti"); } while (0)
+#define disable_interrupts()        do { asm volatile ("cli"); } while (0)
+#define enable_interrupts_and_hlt() do { asm volatile ("sti\n\thlt"); } while (0)
 
 #define hlt()                   do { asm volatile ("hlt"); } while (0)
 #define ud()                    do { asm volatile ("ud2"); } while (0)
@@ -21,7 +22,7 @@ extern uint64_t* global_cr3;
 
 #define mfence()                do { asm volatile ("mfence"); } while (0)
 
-#define tpause(state, deadline)        do { asm volatile ("tpause %0" :: "r"(state), "a"((deadline) & 0xffffffff), "d"((deadline) >> 32)); } while (0)
+#define tpause(state, deadline) do { asm volatile ("tpause %0" :: "r"(state), "a"((deadline) & 0xffffffff), "d"((deadline) >> 32)); } while (0)
 
 static inline void __attribute__((noreturn)) _halt()
 {

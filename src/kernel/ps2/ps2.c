@@ -1,3 +1,4 @@
+#include <hal/generic_timer.h>
 #include <ps2/ps2.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -27,8 +28,8 @@ bool ps2_wait_for_output(void)
 {
     if (!ps2_controller_connected)
         return true;
-    uint64_t start = rdtsc();
-    while (rdtsc() - start < PS2_WAIT_TIME * tsc_cycles_per_second / 1000)
+    uint64_t start = hal_getmonotonic();
+    while (hal_getmonotonic() - start < milliseconds_to_generic_timestamp(PS2_WAIT_TIME))
     {
         uint8_t reg = inb(PS2_STATUS_REGISTER);
         if ((reg & PS2_STATUS_INPUT_FULL) == 0) // * Device has read all data
@@ -42,8 +43,8 @@ bool ps2_wait_for_input_with_timeout(uint64_t timeout)
 {
     if (!ps2_controller_connected)
         return true;
-    uint64_t start = rdtsc();
-    while (rdtsc() - start < timeout * tsc_cycles_per_second / 1000)
+    uint64_t start = hal_getmonotonic();
+    while (hal_getmonotonic() - start < milliseconds_to_generic_timestamp(timeout))
     {
         uint8_t reg = inb(PS2_STATUS_REGISTER);
         if (reg & PS2_STATUS_OUTPUT_FULL)   // * Device has data to send
@@ -173,8 +174,6 @@ bool ps2_send_device_command(uint8_t device, uint8_t command)
         }
 
         outb(PS2_DATA, command);
-
-        // ksleep(100 * PRECISE_MILLISECONDS);
 
         return true;
     }
@@ -504,7 +503,7 @@ void ps2_enable_interrupts(void)
     if (ps2_device_2_interrupt) config |= 0b00000010;
     ps2_send_command_with_data_no_response(PS2_SET_CONFIGURATION, config);
 
-    ksleep(PS2_WAIT_TIME * PRECISE_MILLISECONDS);
+    ksleep(milliseconds_to_generic_timestamp(PS2_WAIT_TIME));
 
     ps2_flush_buffer();
 
@@ -526,7 +525,7 @@ void ps2_disable_interrupts(void)
 
     ps2_flush_buffer();
 
-    ksleep(10 * PRECISE_MILLISECONDS);
+    ksleep(milliseconds_to_generic_timestamp(10));
 
     enable_ps2_kb_input = false;
 }

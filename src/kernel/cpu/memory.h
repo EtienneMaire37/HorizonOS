@@ -33,4 +33,4 @@ static inline uint64_t get_cr3_address(void)
     return get_cr3() & ~0xfffULL;
 }
 
-#define memory_barrier()    asm volatile("" ::: "memory")
+#define compiler_barrier()    asm volatile("" ::: "memory")

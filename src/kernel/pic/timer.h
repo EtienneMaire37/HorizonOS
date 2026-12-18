@@ -1,7 +1,8 @@
 #pragma once
 
+#include <hal/generic_timer.h>
 #include <pic/apic.h>
 
-void apic_timer_and_tsc_init(void);
-void apic_timer_add_new_deadline(uint64_t tsc_deadline);
-void apic_timer_handle_irq(void);
+extern bool lapic_timer_tsc_deadline_mode_support;
+
+void apic_timer_set_next_deadline(generic_timestamp_t deadline);

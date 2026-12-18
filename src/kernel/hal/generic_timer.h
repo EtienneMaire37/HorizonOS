@@ -1,0 +1,23 @@
+#pragma once
+
+#include <int/int.h>
+
+_Static_assert(__SIZEOF_INT128__ == 16, "Toolchain doesn't support 128bit integers");
+typedef unsigned __int128 generic_timestamp_t;
+
+extern generic_timestamp_t last_timestamp, timestamp_remainder;
+
+#define GENERIC_TIMER_INT APIC_TIMER_INT
+
+#define TIMESTAMP_INFINITE ((generic_timestamp_t)-1)
+
+generic_timestamp_t hal_getmonotonic(void);
+uint64_t __attribute__((const)) generic_timestamp_to_nanoseconds(generic_timestamp_t time);
+generic_timestamp_t __attribute__((const)) nanoseconds_to_generic_timestamp(uint64_t nanos);
+uint64_t __attribute__((const)) generic_timestamp_to_milliseconds(generic_timestamp_t time);
+generic_timestamp_t __attribute__((const)) milliseconds_to_generic_timestamp(uint64_t millis);
+
+
+void hal_timer_init(void);
+void hal_timer_add_new_deadline(generic_timestamp_t absolute_timestamp);
+void hal_timer_handle_irq(void);

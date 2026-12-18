@@ -24,7 +24,7 @@ void rtc_detect_mode(void)
 // * Assumes rtc_wait_while_updating was called just before
 void rtc_get_time(void)
 {
-    ASSERT(!(get_rflags() & (1 << 9)));
+    ASSUME(!(get_rflags() & (1 << 9)));
 
     int64_t system_seconds, system_minutes, system_hours, system_day, system_month, system_year;
 

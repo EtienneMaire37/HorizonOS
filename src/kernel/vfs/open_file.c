@@ -20,12 +20,12 @@ DEFINE_REFCOUNT_IMPL(open_file_descriptor, ___open_file_descriptor_create, ___op
 
 ssize_t ofd_vnode_read(open_file_descriptor_t* ofd, void* buf, size_t bytes)
 {
-    ASSERT(ofd);
-    ASSERT(ofd->vnode.ptr);
+    ASSUME(ofd);
+    ASSUME(ofd->vnode.ptr);
     inode_strong_ref_t inode = inode_stack_top_inode(&ofd->vnode.ptr->ptr->inodes);
     if (!inode.ptr) return -EBADF;
     if (S_ISDIR(inode.ptr->ptr->st.st_mode)) return -EISDIR;
-    ASSERT(inode.ptr->ptr->read);
+    ASSUME(inode.ptr->ptr->read);
     ssize_t ret = inode.ptr->ptr->read(inode, buf, bytes, ofd->offset);
     if (ret > 0) ofd->offset += ret;
     inode_delete_strong_ref(&inode);
@@ -33,12 +33,12 @@ ssize_t ofd_vnode_read(open_file_descriptor_t* ofd, void* buf, size_t bytes)
 }
 ssize_t ofd_vnode_write(open_file_descriptor_t* ofd, void* buf, size_t bytes)
 {
-    ASSERT(ofd);
-    ASSERT(ofd->vnode.ptr);
+    ASSUME(ofd);
+    ASSUME(ofd->vnode.ptr);
     inode_strong_ref_t inode = inode_stack_top_inode(&ofd->vnode.ptr->ptr->inodes);
     if (!inode.ptr) return -EBADF;
     if (S_ISDIR(inode.ptr->ptr->st.st_mode)) return -EISDIR;
-    ASSERT(inode.ptr->ptr->write);
+    ASSUME(inode.ptr->ptr->write);
     ssize_t ret = inode.ptr->ptr->write(inode, buf, bytes, ofd->offset);
     if (ret > 0) ofd->offset += ret;
     inode_delete_strong_ref(&inode);
@@ -47,8 +47,8 @@ ssize_t ofd_vnode_write(open_file_descriptor_t* ofd, void* buf, size_t bytes)
 
 open_file_descriptor_strong_ref_t vfs_create_new_file_descriptor_from_vnode(int* _errno, int flags, vnode_strong_ref_t vnode, struct stat* _st)
 {
-    ASSERT(_errno);
-    ASSERT(vnode.ptr);
+    ASSUME(_errno);
+    ASSUME(vnode.ptr);
     *_errno = 0;
     struct stat st = _st ? *_st : vnode_stat(vnode);
     open_file_descriptor_strong_ref_t ofd = open_file_descriptor_create((open_file_descriptor_create_params_t){ flags, vnode, &st });
@@ -130,8 +130,8 @@ struct dirent64 create_dirent_from_vnode(vnode_strong_ref_t cur, off_t cur_index
 
 struct dirent64 vfs_find_new_child_entry(open_file_descriptor_strong_ref_t open_file)
 {
-    ASSERT(open_file.ptr);
-    ASSERT(open_file.ptr->ptr->vnode.ptr);
+    ASSUME(open_file.ptr);
+    ASSUME(open_file.ptr->ptr->vnode.ptr);
     vfs_explore(open_file.ptr->ptr->vnode);
     vnode_strong_ref_t cur = vnode_dereference_vnode(open_file.ptr->ptr->vnode, children);
     off_t cur_index = 0;

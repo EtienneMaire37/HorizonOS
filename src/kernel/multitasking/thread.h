@@ -1,5 +1,6 @@
 #pragma once
 
+#include <hal/generic_timer.h>
 #include <debug/out.h>
 #include <stdint.h>
 #include <elf.h>
@@ -88,8 +89,8 @@ uint8_t thread_read_at_address_1b(thread_t* thread, uint64_t address);
 uint64_t thread_read_at_aligned_address_8b(thread_t* thread, uint64_t address);
 uint64_t thread_read_at_address_8b(thread_t* thread, uint64_t address);
 
-void thread_sleep_until_tsc(uint64_t deadline);
+void thread_sleep_until(generic_timestamp_t deadline);
 // !!! All pointers must point to kernel addresses
 int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
-                       uint64_t deadline,
+                       generic_timestamp_t deadline,
                        const sigset_t* sigmask);

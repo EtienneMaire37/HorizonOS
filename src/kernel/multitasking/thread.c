@@ -1,3 +1,4 @@
+#include <hal/generic_timer.h>
 #include <time/time.h>
 #include <cpu/tsc.h>
 #include <pic/timer.h>
@@ -19,7 +20,7 @@ const uint64_t task_cr3_offset = offsetof(thread_t, cr3);
 void ___thread_free(thread_ref_t ref)
 {
     thread_t* ptr = ref.ptr;
-    ASSERT(ptr);
+    ASSUME(ptr);
     free_vas(ptr->cr3);
     fpu_state_destroy(&ptr->fpu_state);
     ofdv_closeall(&ptr->open_file_table);
@@ -53,7 +54,7 @@ bool is_thread_state_transition_allowed(thread_state_t from, thread_state_t to)
 bool __move_thread(thread_ref_t ref, thread_queue_t* tq, thread_state_t state)
 {
     thread_t* thread = ref.ptr;
-    ASSERT(thread);
+    ASSUME(thread);
     if (!is_thread_state_transition_allowed(thread->state, state))
         return false;
     thread->state = state;
@@ -67,7 +68,7 @@ bool __move_thread(thread_ref_t ref, thread_queue_t* tq, thread_state_t state)
 bool move_thread(thread_ref_t ref, thread_queue_t* tq, thread_state_t state)
 {
     thread_t* thread = ref.ptr;
-    ASSERT(thread);
+    ASSUME(thread);
     uint32_t flags = acquire_spinlock_noint(&thread->lock);
     bool ret = __move_thread(ref, tq, state);
     release_spinlock_noint(&thread->lock, flags);
@@ -76,8 +77,8 @@ bool move_thread(thread_ref_t ref, thread_queue_t* tq, thread_state_t state)
 
 void thread_set_name(thread_ref_t ref, const char* name)
 {
-    ASSERT(ref.ptr);
-    ASSERT(name);
+    ASSUME(ref.ptr);
+    ASSUME(name);
     const size_t len = sizeof(ref.ptr->name);
     snprintf(ref.ptr->name, len, "%s", name);
     ref.ptr->name[len - 1] = 0;
@@ -147,7 +148,7 @@ void thread_write_at_aligned_address_8b(thread_t* thread, uint64_t address, uint
         LOG(WARNING, "thread_write_at_aligned_address_8b: Kernel tried to write into a null vas");
         return;
     }
-    ASSERT(!(address & 7));
+    ASSUME(!(address & 7));
 
     uint64_t* ptr = (uint64_t*)virtual_to_physical((uint64_t*)(thread->cr3 + PHYS_MAP_BASE), address);
 
@@ -193,7 +194,7 @@ uint64_t thread_read_at_aligned_address_8b(thread_t* thread, uint64_t address)
         LOG(WARNING, "thread_write_at_aligned_address_8b: Kernel tried to write into a null vas");
         return 0;
     }
-    ASSERT(!(address & 7));
+    ASSUME(!(address & 7));
 
     uint64_t* ptr = (uint64_t*)virtual_to_physical((uint64_t*)(thread->cr3 + PHYS_MAP_BASE), address);
 
@@ -218,17 +219,17 @@ uint64_t thread_read_at_address_8b(thread_t* thread, uint64_t address)
             ((uint64_t)thread_read_at_address_1b(thread, address + 7) << 56));
 }
 
-void thread_sleep_until_tsc(uint64_t deadline)
+void thread_sleep_until(generic_timestamp_t deadline)
 {
-    ASSERT(deadline != NO_TIMEOUT);
+    ASSUME(deadline != TIMESTAMP_INFINITE);
     do
     {
         thread_ppoll_until(NULL, 0, deadline, NULL);
-    } while (deadline > rdtsc());
+    } while (deadline > hal_getmonotonic());
 }
 
 int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
-                       uint64_t deadline,
+                       generic_timestamp_t deadline,
                        const sigset_t* sigmask)
 {
     // IMPORTANT:
@@ -245,8 +246,8 @@ int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
         if (blocked)
         {
             // LOG(TRACE, "Moving thread \"%s\" to poll queue", current_thread.ptr->name);
-            apic_timer_add_new_deadline(deadline);
-            __poll_context_ll_push_front(&poll_queue, (poll_context){ .pid = current_thread.ptr->pid, .fds = fds, .nfds = nfds, .tsc_deadline = deadline });
+            hal_timer_add_new_deadline(deadline);
+            __poll_context_ll_push_front(&poll_queue, (poll_context){ .pid = current_thread.ptr->pid, .fds = fds, .nfds = nfds, .deadline = deadline });
         }
 
     release_spinlock_noint(&poll_queue.lock, flags);

@@ -7,7 +7,7 @@ DEFINE_REFCOUNT_IMPL(inode, ___inode_create, ___inode_free, inode_create_params_
 
 inode_t* ___inode_create(inode_create_params_t params)
 {
-    ASSERT(params.st);
+    ASSUME(params.st);
     inode_t* newn = calloc(1, sizeof(inode_t));
     if (!newn) return NULL;
     newn->st = *params.st;

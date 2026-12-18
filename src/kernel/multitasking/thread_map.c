@@ -13,15 +13,15 @@ void init_process_map(void)
 {
     process_map.size = 32768;
     process_map.buckets = malloc(process_map.size * sizeof(process_map.buckets[0]));
-    ASSERT(process_map.buckets);
+    ASSUME(process_map.buckets);
     for (size_t i = 0; i < process_map.size; i++)
         process_map.buckets[i] = thread_ref_ll_init;
 }
 
 bool add_thread(thread_ref_t thread)
 {
-    ASSERT(thread.ptr);
-    ASSERT(process_map.buckets);
+    ASSUME(thread.ptr);
+    ASSUME(process_map.buckets);
     size_t bucket = hash32(thread.ptr->pid) % process_map.size;
     bool ret = true;
     thread_ref_ll_t* ll = &process_map.buckets[bucket];
@@ -86,7 +86,7 @@ void remove_thread(pid_t pid)
 
 bool swap_thread_pids(thread_ref_t t1, thread_ref_t t2)
 {
-    ASSERT(t1.ptr);
-    ASSERT(t2.ptr);
+    ASSUME(t1.ptr);
+    ASSUME(t2.ptr);
     FATAL("Not implemented");
 }

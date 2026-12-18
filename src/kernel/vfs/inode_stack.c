@@ -7,7 +7,7 @@
 
 int inode_stack_push(inode_stack_t* stack, inode_strong_ref_t ref)
 {
-    ASSERT(ref.ptr);
+    ASSUME(ref.ptr);
     uint32_t flags = acquire_spinlock_noint(&stack->lock);
     if (stack->size * sizeof(inode_strong_ref_t) == stack->allocated)
     {
@@ -35,7 +35,7 @@ inode_strong_ref_t inode_stack_pop(inode_stack_t* stack)
     if (!stack->size) return (release_spinlock_noint(&stack->lock, flags), (inode_strong_ref_t){ NULL });
     stack->size--;
     inode_strong_ref_t ret = stack->data[stack->size];
-    ASSERT(ret.ptr);
+    ASSUME(ret.ptr);
 
     if (2 * stack->size * sizeof(inode_strong_ref_t) == stack->allocated)
     {

@@ -57,8 +57,8 @@ struct_name##_strong_ref_t struct_name##_weak_deref(struct_name##_weak_ref_t ref
 { \
     if (!ref.ptr) return (struct_name##_strong_ref_t){ NULL }; \
     uint32_t flags = acquire_spinlock_noint(&ref.ptr->lock); \
-    ASSERT(ref.ptr->strong >= 0); \
-    ASSERT(ref.ptr->total >= 0); \
+    ASSUME(ref.ptr->strong >= 0); \
+    ASSUME(ref.ptr->total >= 0); \
     if (ref.ptr->ptr) \
     { \
         ref.ptr->strong++; \
@@ -71,7 +71,7 @@ struct_name##_weak_ref_t struct_name##_weak_construct(struct_name##_strong_ref_t
 { \
     if (!ref.ptr) return (struct_name##_weak_ref_t){ NULL }; \
     uint32_t flags = acquire_spinlock_noint(&ref.ptr->lock); \
-    ASSERT(ref.ptr->total >= 0); \
+    ASSUME(ref.ptr->total >= 0); \
     ref.ptr->total++; \
     release_spinlock_noint(&ref.ptr->lock, flags); \
     return (struct_name##_weak_ref_t){ ref.ptr }; \
@@ -80,8 +80,8 @@ struct_name##_strong_ref_t struct_name##_dup_strong_ref(struct_name##_strong_ref
 { \
     if (!ref.ptr) return (struct_name##_strong_ref_t){ NULL }; \
     uint32_t flags = acquire_spinlock_noint(&ref.ptr->lock); \
-    ASSERT(ref.ptr->strong >= 0); /* ge because strong refs can be duped after freeing */ \
-    ASSERT(ref.ptr->total >= 0); \
+    ASSUME(ref.ptr->strong >= 0); /* ge because strong refs can be duped after freeing */ \
+    ASSUME(ref.ptr->total >= 0); \
     ref.ptr->strong++; \
     ref.ptr->total++; \
     release_spinlock_noint(&ref.ptr->lock, flags); \
@@ -93,7 +93,7 @@ void struct_name##_delete_weak_ref(struct_name##_weak_ref_t* ref) \
     if (!ref->ptr) return; \
     uint32_t flags = acquire_spinlock_noint(&ref->ptr->lock); \
     ref->ptr->total--; \
-    ASSERT(ref->ptr->total >= 0); \
+    ASSUME(ref->ptr->total >= 0); \
     if (ref->ptr->total <= 0) \
     { \
         free(ref->ptr); \
@@ -107,8 +107,8 @@ void struct_name##_refdec(struct_name##_strong_ref_t* ref) \
     uint32_t flags = acquire_spinlock_noint(&ref->ptr->lock); \
     ref->ptr->strong--; \
     ref->ptr->total--; \
-    ASSERT(ref->ptr->strong >= 0); \
-    ASSERT(ref->ptr->total >= 0); \
+    ASSUME(ref->ptr->strong >= 0); \
+    ASSUME(ref->ptr->total >= 0); \
     if (ref->ptr->strong <= 0) \
     { \
         /* ref->ptr->free(*ref); TODO: Add to a linked list/array of references to free that will get freed by a kernel thread */ \

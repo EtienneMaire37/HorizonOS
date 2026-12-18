@@ -1,4 +1,6 @@
 #define _GNU_SOURCE
+
+#include <hal/generic_timer.h>
 #include <multitasking/multitasking.h>
 #include <multitasking/kernel_threads.h>
 #include <multitasking/addresses.h>
@@ -87,9 +89,12 @@ void _start(void)
         // * the CPUID instruction. When the CPUID instruction is executed with a source operand of 1 in the EAX register, bit 9
         // * of the CPUID feature flags returned in the EDX register indicates the presence (set) or absence (clear) of a local
         // * APIC." -> Intel manual Vol. 3A 11-7
-        uint32_t eax, ebx, ecx, edx = 0;
+        uint32_t eax, ebx, ecx = 0, edx = 0;
         cpuid(1, eax, ebx, ecx, edx);
-        ASSERT(edx & (1ULL << 9));
+        ASSERT(edx & (1 << 9));
+        // * "The counter is available if the function CPUID.1:EDX.TSC[bit 4] = 1."
+        // -> Intel manual Vol. 3B 18-42
+        ASSERT(edx & (1 << 4));
     }
 
     if (!is_bsp()) // * SMP not supported for now
@@ -349,8 +354,7 @@ void _start(void)
 
     if (cpuid_highest_function_parameter >= 1)
     {
-        uint32_t eax = 0, ebx, ecx = 0, edx;
-
+        uint32_t eax = 0, ebx, ecx = 0, edx = 0;
         cpuid(1, eax, ebx, ecx, edx);
         fxsave_supported = (edx & (1 << 24)) != 0;
         if (!fxsave_supported)
@@ -487,12 +491,11 @@ void _start(void)
     printf(" | Done\n");
     LOG(INFO, "APIC enabled");
 
-    LOG(INFO, "Setting up the APIC timer and calibrating the TSC");
-    printf("Setting up the APIC timer and calibrating the TSC");
+    LOG(INFO, "Calibrating timers and the TSC");
+    printf("Calibrating timers and the TSC");
     fflush(stdout);
 
-    apic_timer_and_tsc_init();
-    last_tsc = rdtsc();
+    hal_timer_init();
     rtc_get_time();
     time_initialized = true;
 
@@ -569,13 +572,13 @@ void _start(void)
 
         ps2_device_1_interrupt = ps2_device_2_interrupt = false;
 
-        ksleep(PS2_WAIT_TIME * PRECISE_MILLISECONDS);
+        ksleep(milliseconds_to_generic_timestamp(PS2_WAIT_TIME));
 
         ps2_controller_init();
         ps2_detect_devices();
         ps2_init_keyboards();
 
-        ksleep(PS2_WAIT_TIME * PRECISE_MILLISECONDS);
+        ksleep(milliseconds_to_generic_timestamp(PS2_WAIT_TIME));
 
         ps2_enable_interrupts();
     }

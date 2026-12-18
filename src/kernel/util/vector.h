@@ -17,7 +17,7 @@ typedef struct \
 static const vector_##name##_t vector_##name##_init = {.size = 0, .alloc = 0, .data = NULL, .lock = SPINLOCK_NOINT_INIT}; \
 static inline __attribute__((always_inline)) void vector_##name##_clear(vector_##name##_t* vec) \
 { \
-    ASSERT(vec); \
+    ASSUME(vec); \
     uint32_t flags = acquire_spinlock_noint(&vec->lock); \
     vec->size = vec->alloc = 0; \
     free(vec->data); \
@@ -26,7 +26,7 @@ static inline __attribute__((always_inline)) void vector_##name##_clear(vector_#
 } \
 static inline __attribute__((always_inline)) void __vector_##name##_push_back(vector_##name##_t* vec, type new) \
 { \
-    ASSERT(vec); \
+    ASSUME(vec); \
     if (vec->size + 1 > vec->alloc) \
     { \
         vec->alloc = (vec->alloc == 0) ? VEC_MIN_ALLOC : (vec->alloc * 2); \
@@ -36,14 +36,14 @@ static inline __attribute__((always_inline)) void __vector_##name##_push_back(ve
 } \
 static inline __attribute__((always_inline)) void vector_##name##_push_back(vector_##name##_t* vec, type new) \
 { \
-    ASSERT(vec); \
+    ASSUME(vec); \
     uint32_t flags = acquire_spinlock_noint(&vec->lock); \
     __vector_##name##_push_back(vec, new); \
     release_spinlock_noint(&vec->lock, flags); \
 } \
 static inline __attribute__((always_inline)) void __vector_##name##_pop_back(vector_##name##_t* vec) \
 { \
-    ASSERT(vec); \
+    ASSUME(vec); \
     if ((vec->size - 1) * 4 <= vec->alloc) \
     { \
         vec->alloc = vec->alloc / 2; \
@@ -55,7 +55,7 @@ static inline __attribute__((always_inline)) void __vector_##name##_pop_back(vec
 } \
 static inline __attribute__((always_inline)) void vector_##name##_pop_back(vector_##name##_t* vec) \
 { \
-    ASSERT(vec); \
+    ASSUME(vec); \
     uint32_t flags = acquire_spinlock_noint(&vec->lock); \
     __vector_##name##_pop_back(vec); \
     release_spinlock_noint(&vec->lock, flags); \
