@@ -10,4 +10,5 @@ extern bool tpause_supported;
 
 extern bool time_initialized;
 
+void resolve_time(void);
 void ksleep(generic_timestamp_t time);

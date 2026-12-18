@@ -1,7 +1,7 @@
 #include <hal/generic_timer.h>
 #include <pic/timer.h>
 #include <time/time.h>
-#include <time/ktime.h>
+#include <time/time.h>
 #include <cmos/cmos.h>
 #include <cpu/tsc.h>
 #include <cpu/util.h>

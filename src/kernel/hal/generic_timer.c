@@ -1,4 +1,4 @@
-#include "stdlib.h"
+#include <stdlib.h>
 #include <cmos/cmos.h>
 #include <pic/timer.h>
 #include <cpu/tsc.h>
@@ -6,7 +6,7 @@
 #include <hal/generic_timer.h>
 #include <string.h>
 #include <util/vector.h>
-#include <time/ktime.h>
+#include <time/time.h>
 
 DEFINE_VECTOR(u64, uint64_t)
 

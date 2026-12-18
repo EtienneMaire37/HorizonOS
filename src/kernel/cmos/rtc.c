@@ -1,6 +1,6 @@
 #include <cmos/rtc.h>
 #include <cmos/cmos.h>
-#include <time/ktime.h>
+#include <time/time.h>
 #include <util/math.h>
 #include <time/time.h>
 #include <cpu/registers.h>
