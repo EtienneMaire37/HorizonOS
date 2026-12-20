@@ -536,7 +536,7 @@ void _start(void)
     wrmsr(IA32_LSTAR_MSR, (uint64_t)syscall_handler);
     wrmsr(IA32_FMASK_MSR, (1 << 9)); // * disable interrupts
 
-    wrgsbase(rdmsr(IA32_KERNEL_GS_BASE_MSR));
+    wrgsbase(rdmsr(IA32_KERNEL_GS_BASE_MSR), CPU_INFO.fsgsbase);
 
     LOG(DEBUG, "Done setting up FS/GS segment bases");
 

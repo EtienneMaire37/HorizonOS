@@ -104,19 +104,23 @@ void fpu_init(void)
 
 void fpu_save_state(uint8_t* s)
 {
-    switch (CPU_INFO.xsave_instruction)
+    fpu_save_state_explicit(s, CPU_INFO.xsave_instruction, CPU_INFO.fpu_state_component_bitmap);
+}
+void fpu_save_state_explicit(uint8_t* s, xsave_instruction_t instruction, uint64_t state_component_bitmap)
+{
+    switch (instruction)
     {
     // case XSAVES:
     //     asm volatile("xsaves [rdi]" :: "a"(fpu_state_component_bitmap & 0xffffffff), "D"(s), "d"(fpu_state_component_bitmap >> 32) : "memory");
     //     break;
     case XSAVEOPT:
-        asm volatile("xsaveopt [rdi]" :: "a"(CPU_INFO.fpu_state_component_bitmap & 0xffffffff), "D"(s), "d"(CPU_INFO.fpu_state_component_bitmap >> 32) : "memory");
+        asm volatile("xsaveopt [rdi]" :: "a"(state_component_bitmap & 0xffffffff), "D"(s), "d"(state_component_bitmap >> 32) : "memory");
         break;
     case XSAVEC:
-        asm volatile("xsavec [rdi]" :: "a"(CPU_INFO.fpu_state_component_bitmap & 0xffffffff), "D"(s), "d"(CPU_INFO.fpu_state_component_bitmap >> 32) : "memory");
+        asm volatile("xsavec [rdi]" :: "a"(state_component_bitmap & 0xffffffff), "D"(s), "d"(state_component_bitmap >> 32) : "memory");
         break;
     case XSAVE:
-        asm volatile("xsave [rdi]" :: "a"(CPU_INFO.fpu_state_component_bitmap & 0xffffffff), "D"(s), "d"(CPU_INFO.fpu_state_component_bitmap >> 32) : "memory");
+        asm volatile("xsave [rdi]" :: "a"(state_component_bitmap & 0xffffffff), "D"(s), "d"(state_component_bitmap >> 32) : "memory");
         break;
     case FXSAVE:
         asm volatile("fxsave [rdi]" :: "D"(s) : "memory");
@@ -131,19 +135,24 @@ void fpu_save_state(uint8_t* s)
 
 void fpu_restore_state(uint8_t* s)
 {
-    switch (CPU_INFO.xsave_instruction)
+    fpu_restore_state_explicit(s, CPU_INFO.xsave_instruction, CPU_INFO.fpu_state_component_bitmap);
+}
+
+void fpu_restore_state_explicit(uint8_t* s, xsave_instruction_t instruction, uint64_t state_component_bitmap)
+{
+    switch (instruction)
     {
     // case XSAVES:
     //     asm volatile("xrstors [rdi]" :: "a"(fpu_state_component_bitmap & 0xffffffff), "D"(s), "d"(fpu_state_component_bitmap >> 32) : "memory");
     //     break;
     case XSAVEOPT:
-        asm volatile("xrstor [rdi]" :: "a"(CPU_INFO.fpu_state_component_bitmap & 0xffffffff), "D"(s), "d"(CPU_INFO.fpu_state_component_bitmap >> 32) : "memory");
+        asm volatile("xrstor [rdi]" :: "a"(state_component_bitmap & 0xffffffff), "D"(s), "d"(state_component_bitmap >> 32) : "memory");
         break;
     case XSAVEC:
-        asm volatile("xrstor [rdi]" :: "a"(CPU_INFO.fpu_state_component_bitmap & 0xffffffff), "D"(s), "d"(CPU_INFO.fpu_state_component_bitmap >> 32) : "memory");
+        asm volatile("xrstor [rdi]" :: "a"(state_component_bitmap & 0xffffffff), "D"(s), "d"(state_component_bitmap >> 32) : "memory");
         break;
     case XSAVE:
-        asm volatile("xrstor [rdi]" :: "a"(CPU_INFO.fpu_state_component_bitmap & 0xffffffff), "D"(s), "d"(CPU_INFO.fpu_state_component_bitmap >> 32) : "memory");
+        asm volatile("xrstor [rdi]" :: "a"(state_component_bitmap & 0xffffffff), "D"(s), "d"(state_component_bitmap >> 32) : "memory");
         break;
     case FXSAVE:
         asm volatile("fxrstor [rdi]" :: "D"(s) : "memory");

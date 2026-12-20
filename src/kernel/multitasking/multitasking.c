@@ -1,3 +1,4 @@
+#include "cpu/cpu_info.h"
 #include <cpu/util.h>
 #include <vfs/open_file_descriptor_vector_def.h>
 #include <multitasking/virtual_address_space.h>
@@ -24,15 +25,17 @@ void context_switch(thread_t* old_tcb, thread_t* next_tcb)
 {
     ASSUME(next_tcb);
 
-    abort();
-    // the kernel gs base is not saved properly
+    next_tcb->cpu_struct = get_cpu_struct();
+    next_tcb->fsgsbase = CPU_INFO.fsgsbase;
+    next_tcb->xsave_instruction = CPU_INFO.xsave_instruction;
+    next_tcb->fpu_state_component_bitmap = CPU_INFO.fpu_state_component_bitmap;
     
     swapgs();
     if (old_tcb)
     {
-        old_tcb->fs_base = rdfsbase();
-        old_tcb->gs_base = rdgsbase();
-        fpu_save_state(old_tcb->fpu_state);
+        old_tcb->fs_base = rdfsbase(next_tcb->fsgsbase);
+        old_tcb->gs_base = rdgsbase(next_tcb->fsgsbase);
+        fpu_save_state_explicit(old_tcb->fpu_state, next_tcb->xsave_instruction, next_tcb->fpu_state_component_bitmap );
     }
 
     ___context_switch_registers_and_vas(old_tcb, next_tcb);
@@ -42,10 +45,14 @@ void context_switch_end(thread_t* next)
 {
     ASSUME(next);
 
-    fpu_restore_state(next->fpu_state);
-    wrfsbase(next->fs_base);
-    wrgsbase(next->gs_base);
+    fpu_restore_state_explicit(next->fpu_state, next->xsave_instruction, next->fpu_state_component_bitmap );
+    wrfsbase(next->fs_base, next->fsgsbase);
+    wrgsbase(next->gs_base, next->fsgsbase);
     swapgs();
+
+    // Very slow and inefficient
+    // TODO: Find a better way to implement this!
+    safe_wrgsbase((uint64_t)next->cpu_struct);
 }
 void switch_task_end(thread_t* next)
 {

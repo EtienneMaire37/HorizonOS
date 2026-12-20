@@ -14,17 +14,17 @@ typedef struct per_cpu_data
     cpuid_info_t cpu_info;
 } per_cpu_data_t;
 
-static inline void wrfsbase(uint64_t address)
+static inline void wrfsbase(uint64_t address, bool fsgsbase)
 {
-    if (CPU_INFO.fsgsbase)
+    if (fsgsbase)
         asm volatile("wrfsbase rax" :: "a"(address));
     else
         wrmsr(IA32_FS_BASE_MSR, address);
 }
 
-static inline void wrgsbase(uint64_t address)
+static inline void wrgsbase(uint64_t address, bool fsgsbase)
 {
-    if (CPU_INFO.fsgsbase)
+    if (fsgsbase)
         asm volatile("wrgsbase rax" :: "a"(address));
     else
         wrmsr(IA32_GS_BASE_MSR, address);
@@ -37,9 +37,9 @@ static inline void safe_wrgsbase(uint64_t address)
     wrmsr(IA32_GS_BASE_MSR, address);
 }
 
-static inline uint64_t rdfsbase(void)
+static inline uint64_t rdfsbase(bool fsgsbase)
 {
-    if (CPU_INFO.fsgsbase)
+    if (fsgsbase)
     {
         uint64_t address;
         asm volatile("rdfsbase rax" : "=a"(address));
@@ -48,9 +48,9 @@ static inline uint64_t rdfsbase(void)
     return rdmsr(IA32_FS_BASE_MSR);
 }
 
-static inline uint64_t rdgsbase(void)
+static inline uint64_t rdgsbase(bool fsgsbase)
 {
-    if (CPU_INFO.fsgsbase)
+    if (fsgsbase)
     {
         uint64_t address;
         asm volatile("rdgsbase rax" : "=a"(address));
@@ -59,4 +59,4 @@ static inline uint64_t rdgsbase(void)
     return rdmsr(IA32_GS_BASE_MSR);
 }
 
-#define log_segbase()   LOG(INFO, "FS BASE: %#016" PRIx64 " GS BASE: %#016" PRIx64 " KERNEL GS BASE: %#016" PRIx64, rdfsbase(), rdgsbase(), rdmsr(IA32_KERNEL_GS_BASE_MSR))
+#define log_segbase()   LOG(INFO, "FS BASE: %#016" PRIx64 " GS BASE: %#016" PRIx64 " KERNEL GS BASE: %#016" PRIx64, rdfsbase(CPU_INFO.fsgsbase), rdgsbase(CPU_INFO.fsgsbase), rdmsr(IA32_KERNEL_GS_BASE_MSR))
