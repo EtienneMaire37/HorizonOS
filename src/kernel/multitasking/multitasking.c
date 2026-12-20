@@ -50,9 +50,7 @@ void context_switch_end(thread_t* next)
     wrgsbase(next->gs_base, next->fsgsbase);
     swapgs();
 
-    // Very slow and inefficient
-    // TODO: Find a better way to implement this!
-    safe_wrgsbase((uint64_t)next->cpu_struct);
+    wrgsbase((uint64_t)next->cpu_struct, next->fsgsbase);
 }
 void switch_task_end(thread_t* next)
 {
