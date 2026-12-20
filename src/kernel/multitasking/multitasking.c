@@ -23,6 +23,9 @@ thread_queue_t runnable_threads_queue = { 0, 0, NULL };
 void context_switch(thread_t* old_tcb, thread_t* next_tcb)
 {
     ASSUME(next_tcb);
+
+    abort();
+    // the kernel gs base is not saved properly
     
     swapgs();
     if (old_tcb)

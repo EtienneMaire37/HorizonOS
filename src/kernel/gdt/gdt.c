@@ -1,3 +1,4 @@
+#include <debug/out.h>
 #include <string.h>
 #include <gdt/gdt.h>
 #include <multitasking/addresses.h>

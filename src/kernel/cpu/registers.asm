@@ -23,3 +23,8 @@ set_rflags_if:
     push rdi
     popfq
     ret
+
+global get_cpu_struct
+get_cpu_struct:
+    mov rax, [gs:0]
+    ret

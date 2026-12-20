@@ -9,8 +9,6 @@
 typedef uint64_t physical_address_t;
 typedef uint64_t virtual_address_t;
 
-extern uint64_t* global_cr3;
-
 #define enable_interrupts()         do { asm volatile ("sti"); } while (0)
 #define disable_interrupts()        do { asm volatile ("cli"); } while (0)
 #define enable_interrupts_and_hlt() do { asm volatile ("sti\n\thlt"); } while (0)

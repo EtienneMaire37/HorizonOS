@@ -1,37 +1,45 @@
 #pragma once
 
+#include <cpu/cpu_info.h>
+#include <assert.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <cpu/msr.h>
 
-typedef struct __attribute__((packed))
+typedef struct per_cpu_data
 {
+    per_cpu_data_t* self;
     uint64_t user_rsp;
     uint64_t kernel_rsp;
-} syscall_data_t;
+    cpuid_info_t cpu_info;
+} per_cpu_data_t;
 
-extern syscall_data_t sc_data;
-extern bool fsgsbase;
-
-static void wrfsbase(uint64_t address)
+static inline void wrfsbase(uint64_t address)
 {
-    if (fsgsbase)
+    if (CPU_INFO.fsgsbase)
         asm volatile("wrfsbase rax" :: "a"(address));
     else
         wrmsr(IA32_FS_BASE_MSR, address);
 }
 
-static void wrgsbase(uint64_t address)
+static inline void wrgsbase(uint64_t address)
 {
-    if (fsgsbase)
+    if (CPU_INFO.fsgsbase)
         asm volatile("wrgsbase rax" :: "a"(address));
     else
         wrmsr(IA32_GS_BASE_MSR, address);
 }
 
-static uint64_t rdfsbase(void)
+// slower implementation but doesn't require cpuid checks
+// should only be used one time to setup the cpu info structure
+static inline void safe_wrgsbase(uint64_t address)
 {
-    if (fsgsbase)
+    wrmsr(IA32_GS_BASE_MSR, address);
+}
+
+static inline uint64_t rdfsbase(void)
+{
+    if (CPU_INFO.fsgsbase)
     {
         uint64_t address;
         asm volatile("rdfsbase rax" : "=a"(address));
@@ -40,9 +48,9 @@ static uint64_t rdfsbase(void)
     return rdmsr(IA32_FS_BASE_MSR);
 }
 
-static uint64_t rdgsbase(void)
+static inline uint64_t rdgsbase(void)
 {
-    if (fsgsbase)
+    if (CPU_INFO.fsgsbase)
     {
         uint64_t address;
         asm volatile("rdgsbase rax" : "=a"(address));

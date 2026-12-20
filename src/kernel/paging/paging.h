@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cpu/cpu_info.h>
 #include <cpu/msr.h>
 #include <cpu/cpuid.h>
 #include <stdint.h>
@@ -10,6 +11,7 @@
 #define CANONICAL_ADDRESS_HOLE_START    0x800000000000
 
 extern uint64_t PHYS_MAP_BASE;
+extern uint64_t* global_cr3;
 
 static inline __attribute__((always_inline, const)) virtual_address_t vaddr_from_indices(uint16_t pml4e, uint16_t pdpte, uint16_t pde, uint16_t pte)
 {
@@ -53,16 +55,13 @@ static const uint8_t pdpt_pat_bits[8] =
     2
 };
 
-extern uint8_t physical_address_width; // M
-extern bool pat_enabled;
-
 // * WC if PAT is set or UC, default else
 #define PAGE_ATTRIBUTE_TABLE    (CACHE_WB | (CACHE_WT << 8) | (CACHE_UC << 16) | (CACHE_WC << 24) | (CACHE_WC << 32) | (CACHE_WC << 40) | (CACHE_WC << 48) | (CACHE_WC << 56))
 
 static inline uint64_t get_physical_address_mask(void)
 {
-    ASSUME(physical_address_width != 0);
-    return (physical_address_width >= 64) ? UINT64_MAX : ((1ULL << physical_address_width) - 1);
+    ASSUME(CPU_INFO.physical_address_width != 0);
+    return (CPU_INFO.physical_address_width >= 64) ? UINT64_MAX : ((1ULL << CPU_INFO.physical_address_width) - 1);
 }
 
 static inline void init_pat(void)
@@ -70,9 +69,9 @@ static inline void init_pat(void)
     uint32_t eax, ebx, ecx, edx = 0;
     cpuid(1, eax, ebx, ecx, edx);
 
-    pat_enabled = (edx >> 16) & 1;
+    CPU_INFO.pat_enabled = (edx >> 16) & 1;
 
-    if (!pat_enabled)
+    if (!CPU_INFO.pat_enabled)
         return;
 
     wrmsr(IA32_PAT_MSR, PAGE_ATTRIBUTE_TABLE);

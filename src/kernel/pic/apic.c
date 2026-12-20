@@ -24,7 +24,7 @@ void lapic_init(void)
         lapic = NULL;
     else
     {
-        uint64_t paddr = (apic_base_msr & ~0xfff) & ((1ULL << physical_address_width) - 1);
+        uint64_t paddr = (apic_base_msr & ~0xfff) & ((1ULL << CPU_INFO.physical_address_width) - 1);
 
         uint32_t flags = acquire_spinlock_noint(&vmm_lock);
         lapic = __vmm_find_free_kernel_space_pages(NULL, 1);

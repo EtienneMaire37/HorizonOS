@@ -9,12 +9,12 @@ syscall_handler:
 
     swapgs
 
-    mov [gs:0], rsp
-    mov rsp, [gs:8]
+    mov [gs:8], rsp
+    mov rsp, [gs:16]
 
     ; * pad rsp to match the stack frame of interrupt_handler
     push 0x18 | 3       ; * ss
-    push qword [gs:0]   ; * user rsp
+    push qword [gs:8]   ; * user rsp
     push r11            ; * rflags
     push 0x20 | 3       ; * cs
     push rcx            ; * rip

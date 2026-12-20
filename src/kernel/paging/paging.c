@@ -1,16 +1,14 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stdlib.h>
-
-uint64_t PHYS_MAP_BASE = 0;
-uint8_t physical_address_width = 36; // M
-bool pat_enabled = false;
-
 #include <string.h>
 #include <debug/out.h>
 #include <paging/paging.h>
 #include <memalloc/page_frame_allocator.h>
 #include <memalloc/page_data.h>
+
+uint64_t PHYS_MAP_BASE = 0;
+uint64_t* global_cr3 = NULL;
 
 uint64_t* create_empty_pdpt()
 {

@@ -1,5 +1,5 @@
 #define _GNU_SOURCE
-
+#include <cpu/cpu_info.h>
 #include <hal/generic_timer.h>
 #include <multitasking/multitasking.h>
 #include <multitasking/kernel_threads.h>
@@ -13,21 +13,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
-
-extern char kernel_start, kernel_end;
-void *kernel_start_ptr, *kernel_end_ptr;
-
 #include <cpu/temp.h>
 #include <cpu/util.h>
 #include <pic/timer.h>
-
 #include <boot/limine.h>
-
 #include <inttypes.h>
 #include <limits.h>
-
 #include <time/time.h>
-
 #include <cpu/cpuid.h>
 #include <cpu/msr.h>
 #include <cpu/registers.h>
@@ -35,7 +27,6 @@ void *kernel_start_ptr, *kernel_end_ptr;
 #include <cpu/cpuid.h>
 #include <debug/out.h>
 #include <vga/constants.h>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,11 +38,9 @@ void *kernel_start_ptr, *kernel_end_ptr;
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <dirent.h>
-
 #include <initrd/initrd.h>
 #include <cmos/rtc.h>
 #include <pic/apic.h>
-
 #include <terminal/textio.h>
 #include <paging/paging.h>
 #include <int/int.h>
@@ -71,17 +60,26 @@ void *kernel_start_ptr, *kernel_end_ptr;
 #include <git/commit.h>
 #include <memalloc/virtual_memory_allocator.h>
 
+extern char kernel_start, kernel_end;
+void *kernel_start_ptr, *kernel_end_ptr;
+
 void _start(void)
 {
     /* * rsp is set to point to the top of a stack, in bootloader-reclaimable memory, which is at least 64KiB (65536 bytes) in size */
 
     disable_interrupts();
 
+    if (!is_bsp()) // * SMP not supported for now
+        halt();
+
     PHYS_MAP_BASE = hhdm_request.response->offset;
 
-    cpuid_highest_function_parameter = 0;
+    per_cpu_data_t boot_cpu_data = { .self = &boot_cpu_data, .cpu_info = CPU_INFO_INIT };
+    safe_wrgsbase((uint64_t)&boot_cpu_data);
+
+    boot_cpu_data.cpu_info.cpuid_highest_function_parameter = 0;
     uint32_t eax, ebx, ecx, edx;
-    cpuid_no_check(0, cpuid_highest_function_parameter, ebx, ecx, edx);
+    cpuid_no_check(0, boot_cpu_data.cpu_info.cpuid_highest_function_parameter, ebx, ecx, edx);
     // * CPUID is guaranteed to be present on x86_64
 
     {
@@ -96,9 +94,6 @@ void _start(void)
         // -> Intel manual Vol. 3B 18-42
         ASSERT(edx & (1 << 4));
     }
-
-    if (!is_bsp()) // * SMP not supported for now
-        halt();
 
     uint64_t cpu_count = 1;
     if (mp_request.response && mp_request.response->cpus)
@@ -134,30 +129,30 @@ void _start(void)
     LOG(INFO, "Kernel is %" PRIu64 " bytes long", (uint64_t)kernel_end_ptr - (uint64_t)kernel_start_ptr);
     LOG(INFO, "Framebuffer : (%u, %u) (scanline %u bytes) at %p", framebuffer.width, framebuffer.height, framebuffer.stride, framebuffer.address);
 
-    LOG(INFO, "CPUID highest function parameter: %#x", cpuid_highest_function_parameter);
+    LOG(INFO, "CPUID highest function parameter: %#x", boot_cpu_data.cpu_info.cpuid_highest_function_parameter);
 
-    *(uint32_t*)&manufacturer_id_string[0] = ebx;
-    *(uint32_t*)&manufacturer_id_string[4] = edx;
-    *(uint32_t*)&manufacturer_id_string[8] = ecx;
-    manufacturer_id_string[12] = 0;
+    *(uint32_t*)&boot_cpu_data.cpu_info.manufacturer_id_string[0] = ebx;
+    *(uint32_t*)&boot_cpu_data.cpu_info.manufacturer_id_string[4] = edx;
+    *(uint32_t*)&boot_cpu_data.cpu_info.manufacturer_id_string[8] = ecx;
+    boot_cpu_data.cpu_info.manufacturer_id_string[12] = 0;
 
-    LOG(INFO, "CPU manufacturer id : \"%s\"", manufacturer_id_string);
+    LOG(INFO, "CPU manufacturer id : \"%s\"", boot_cpu_data.cpu_info.manufacturer_id_string);
 
-    cpuid_highest_extended_function_parameter = 0;
-    cpuid_no_check(0x80000000, cpuid_highest_extended_function_parameter, ebx, ecx, edx);
-    if (cpuid_highest_extended_function_parameter <= 0x80000000)
-        cpuid_highest_extended_function_parameter = 0;
+    boot_cpu_data.cpu_info.cpuid_highest_extended_function_parameter = 0;
+    cpuid_no_check(0x80000000, boot_cpu_data.cpu_info.cpuid_highest_extended_function_parameter, ebx, ecx, edx);
+    if (boot_cpu_data.cpu_info.cpuid_highest_extended_function_parameter <= 0x80000000)
+        boot_cpu_data.cpu_info.cpuid_highest_extended_function_parameter = 0;
     else
-        LOG(INFO, "CPUID highest extended function parameter: %#x", cpuid_highest_extended_function_parameter);
+        LOG(INFO, "CPUID highest extended function parameter: %#x", boot_cpu_data.cpu_info.cpuid_highest_extended_function_parameter);
 
-    if (strcmp(manufacturer_id_string, "GenuineIntel") == 0)
-        cpu_brand = CPU_INTEL;
-    else if (strcmp(manufacturer_id_string, "AuthenticAMD") == 0)
-        cpu_brand = CPU_AMD;
+    if (strcmp(boot_cpu_data.cpu_info.manufacturer_id_string, "GenuineIntel") == 0)
+        boot_cpu_data.cpu_info.cpu_brand = CPU_INTEL;
+    else if (strcmp(boot_cpu_data.cpu_info.manufacturer_id_string, "AuthenticAMD") == 0)
+        boot_cpu_data.cpu_info.cpu_brand = CPU_AMD;
     else
-        cpu_brand = CPU_UNKNOWN;
+        boot_cpu_data.cpu_info.cpu_brand = CPU_UNKNOWN;
 
-    if (cpu_brand == CPU_AMD)
+    if (boot_cpu_data.cpu_info.cpu_brand == CPU_AMD)
     {
         _Alignas(sizeof(uint32_t)) char easter_egg_str[17] = { 0 };
 
@@ -187,11 +182,11 @@ void _start(void)
 
     }
 
-    if (cpuid_highest_extended_function_parameter >= 0x80000008)
+    if (boot_cpu_data.cpu_info.cpuid_highest_extended_function_parameter >= 0x80000008)
     {
         uint32_t eax = 0, ebx, ecx, edx;
         cpuid(0x80000008, eax, ebx, ecx, edx);
-        physical_address_width = eax & 0xff;
+        CPU_INFO.physical_address_width = eax & 0xff;
     }
     else
     {
@@ -199,10 +194,10 @@ void _start(void)
     // * support CPUID leaf 80000008H, or indicated by
     // * CPUID.80000008H:EAX[bits 7:0] for processors that support CPUID leaf 80000008H.
     // * -> Intel manual Vol. 3A 11-8
-        physical_address_width = 36;
+        CPU_INFO.physical_address_width = 36;
     }
 
-    LOG(INFO, "Physical address is %u bits long", physical_address_width);
+    LOG(INFO, "Physical address is %u bits long", CPU_INFO.physical_address_width);
 
     init_pat();
 
@@ -249,7 +244,7 @@ void _start(void)
 
     printf("Physical address is ");
     tty_set_color(FG_LIGHTBLUE, BG_BLACK);
-    printf("%u ", physical_address_width);
+    printf("%u ", CPU_INFO.physical_address_width);
     tty_set_color(FG_WHITE, BG_BLACK);
     printf("bits long\n");
 
@@ -259,7 +254,7 @@ void _start(void)
     tty_set_color(FG_WHITE, BG_BLACK);
     printf("bytes of allocatable memory\n");
 
-    if (pat_enabled)
+    if (CPU_INFO.pat_enabled)
     {
         LOG(INFO, "PAT successfully enabled");
         printf("PAT successfully enabled\n");
@@ -309,10 +304,10 @@ void _start(void)
 
             if (ptr >= MAX_MEMORY)
                 continue;
-            if (ptr >= (1ULL << physical_address_width))
+            if (ptr >= (1ULL << CPU_INFO.physical_address_width))
                 continue;
-            if (len > (1ULL << physical_address_width) - ptr)
-                len = (1ULL << physical_address_width) - ptr;
+            if (len > (1ULL << CPU_INFO.physical_address_width) - ptr)
+                len = (1ULL << CPU_INFO.physical_address_width) - ptr;
             if (len > MAX_MEMORY - ptr)
                 len = MAX_MEMORY - ptr;
 
@@ -352,35 +347,35 @@ void _start(void)
 
     LOG(INFO, "Detecting FPU");
 
-    if (cpuid_highest_function_parameter >= 1)
+    if (boot_cpu_data.cpu_info.cpuid_highest_function_parameter >= 1)
     {
         uint32_t eax = 0, ebx, ecx = 0, edx = 0;
         cpuid(1, eax, ebx, ecx, edx);
-        fxsave_supported = (edx & (1 << 24)) != 0;
-        if (!fxsave_supported)
-            xsave_supported = false;
+        boot_cpu_data.cpu_info.fxsave_supported = (edx & (1 << 24)) != 0;
+        if (!boot_cpu_data.cpu_info.fxsave_supported)
+            boot_cpu_data.cpu_info.xsave_supported = false;
         else
-            xsave_supported = (ecx & (1 << 26)) != 0;
+            boot_cpu_data.cpu_info.xsave_supported = (ecx & (1 << 26)) != 0;
     }
     else
-        xsave_supported = false;
+        boot_cpu_data.cpu_info.xsave_supported = false;
 
-    if (fxsave_supported)
+    if (boot_cpu_data.cpu_info.fxsave_supported)
     {
-        if (xsave_supported)
+        if (boot_cpu_data.cpu_info.xsave_supported)
         {
-            if (cpuid_highest_function_parameter >= 0x0d)
+            if (boot_cpu_data.cpu_info.cpuid_highest_function_parameter >= 0x0d)
             {
                 uint32_t eax = 0, ebx, ecx = 0, edx;
                 cpuid_with_ecx(0x0d, 1, eax, ebx, ecx, edx);
 
-                xsave_instruction =
+                boot_cpu_data.cpu_info.xsave_instruction =
                     // ((eax & (1 << 3)) ? XSAVES :
                     ((eax & (1 << 0)) ? XSAVEOPT :
                     ((eax & (1 << 1)) ? XSAVEC : XSAVE));
             }
             else
-                xsave_instruction = XSAVE;
+                boot_cpu_data.cpu_info.xsave_instruction = XSAVE;
         }
         else
         {
@@ -389,8 +384,8 @@ void _start(void)
             printf("XSAVE isn't supported: Defaulting to using FXSAVE\n");
             tty_set_color(FG_WHITE, BG_BLACK);
 
-            fpu_state_component_bitmap = 0;
-            xsave_instruction = FXSAVE;
+            boot_cpu_data.cpu_info.fpu_state_component_bitmap = 0;
+            boot_cpu_data.cpu_info.xsave_instruction = FXSAVE;
         }
     }
     else
@@ -400,8 +395,8 @@ void _start(void)
         printf("FXSAVE isn't supported: Defaulting to using FSAVE\n");
         tty_set_color(FG_WHITE, BG_BLACK);
 
-        fpu_state_component_bitmap = 0;
-        xsave_instruction = FSAVE;
+        boot_cpu_data.cpu_info.fpu_state_component_bitmap = 0;
+        boot_cpu_data.cpu_info.xsave_instruction = FSAVE;
     }
 
     LOG(INFO, "Enabling FPU");
@@ -409,19 +404,19 @@ void _start(void)
     LOG(DEBUG, "Setting up FPU support");
     fpu_init_defaults();
 
-    LOG(INFO, "Using the %s FPU family of instructions", fpu_get_save_instruction_name(xsave_instruction));
-    printf("Using the %s FPU family of instructions\n", fpu_get_save_instruction_name(xsave_instruction));
+    LOG(INFO, "Using the %s FPU family of instructions", fpu_get_save_instruction_name(boot_cpu_data.cpu_info.xsave_instruction));
+    printf("Using the %s FPU family of instructions\n", fpu_get_save_instruction_name(boot_cpu_data.cpu_info.xsave_instruction));
 
-    if (cpuid_highest_function_parameter >= 7)
+    if (boot_cpu_data.cpu_info.cpuid_highest_function_parameter >= 7)
     {
         uint32_t eax, ebx = 0, ecx, edx;
         cpuid_with_ecx(7, 0, eax, ebx, ecx, edx);
         if (ebx & 1)    // * fsgsbase
         {
             uint64_t cr4 = get_cr4();
-            cr4 |= (1ULL << 16);   // * FSGSBASE
+            cr4 |= (1 << 16);   // * FSGSBASE
             load_cr4(cr4);
-            fsgsbase = true;
+            boot_cpu_data.cpu_info.fsgsbase = true;
 
             LOG(DEBUG, "FSGSBASE is set");
         }
@@ -451,17 +446,19 @@ void _start(void)
 
     printf("CPU manufacturer id : ");
     tty_set_color(FG_LIGHTRED, BG_BLACK);
-    printf("\"%s\"\n", manufacturer_id_string);
+    printf("\"%s\"\n", boot_cpu_data.cpu_info.manufacturer_id_string);
     tty_set_color(FG_WHITE, BG_BLACK);
 
-    printf("CPUID highest function parameter: %#x\n", cpuid_highest_function_parameter);
-    printf("CPUID highest extended function parameter: %#x\n", cpuid_highest_extended_function_parameter);
+    printf("CPUID highest function parameter: %#x\n", boot_cpu_data.cpu_info.cpuid_highest_function_parameter);
+    printf("CPUID highest extended function parameter: %#x\n", boot_cpu_data.cpu_info.cpuid_highest_extended_function_parameter);
 
     LOG(INFO, "Loading a GDT with TSS...");
     printf("Loading a GDT with TSS...");
     fflush(stdout);
 
     setup_gdt_tss();
+    // Reload gs base
+    safe_wrgsbase((uint64_t)&boot_cpu_data);
 
     printf(" | Done\n");
     LOG(INFO, "GDT and TSS loaded");
@@ -515,8 +512,8 @@ void _start(void)
 
     ASSERT(!(get_rflags() & (1 << 9)));
 
-    LOG(INFO, "TSC clock running at approximatively %" PRIu64 " hz", tsc_cycles_per_second);
-    printf("TSC clock running at approximatively %" PRIu64 " hz\n", tsc_cycles_per_second);
+    LOG(INFO, "TSC clock running at approximatively %" PRIu64 " hz", boot_cpu_data.cpu_info.tsc_cycles_per_second);
+    printf("TSC clock running at approximatively %" PRIu64 " hz\n", boot_cpu_data.cpu_info.tsc_cycles_per_second);
 
     printf("Unix time: ");
 
@@ -526,8 +523,12 @@ void _start(void)
 
     LOG(DEBUG, "Setting up FS/GS segment bases");
 
-    sc_data.kernel_rsp = TASK_KERNEL_STACK_TOP_ADDRESS;
-    wrmsr(IA32_KERNEL_GS_BASE_MSR, (uint64_t)&sc_data);
+    per_cpu_data_t* pcpu_data = malloc(sizeof(*pcpu_data));
+    ASSERT(pcpu_data);
+    pcpu_data->self = pcpu_data;
+    pcpu_data->kernel_rsp = TASK_KERNEL_STACK_TOP_ADDRESS;
+    pcpu_data->cpu_info = boot_cpu_data.cpu_info;
+    wrmsr(IA32_KERNEL_GS_BASE_MSR, (uint64_t)pcpu_data);
 
     wrmsr(IA32_EFER_MSR, rdmsr(IA32_EFER_MSR) | 1); // * enable syscalls
     // * In Long Mode, userland CS will be loaded from STAR 63:48 + 16 and userland SS from STAR 63:48 + 8 on SYSRET.
@@ -634,11 +635,11 @@ void _start(void)
     LOG(INFO, "Reading CPU thermal sensor...");
     printf("Reading CPU thermal sensor...\n");
     cpu_init_sensor();
-    if (temperature_sensor)
+    if (boot_cpu_data.cpu_info.temperature_sensor)
     {
         cpu_read_tcc();
-        printf("TCC activation temperature : %dC\n", tcc_activation_temperature);
-        LOG(INFO, "TCC activation temperature : %dC", tcc_activation_temperature);
+        printf("TCC activation temperature : %dC\n", boot_cpu_data.cpu_info.tcc_activation_temperature);
+        LOG(INFO, "TCC activation temperature : %dC", boot_cpu_data.cpu_info.tcc_activation_temperature);
         int cpu_temp = cpu_read_temp();
         LOG(INFO, "CPU is at %d°C", cpu_temp);
         printf("CPU is at %dC\n", cpu_temp);

@@ -20,22 +20,22 @@ spinlock_noint_t time_lock = SPINLOCK_NOINT_INIT;
 void resolve_time(void)
 {
     uint32_t flags = acquire_spinlock_noint(&time_lock);
-    if (tsc_cycles_per_second)
+    if (hal_timers_initialized())
     {
         uint64_t new_tsc = hal_getmonotonic();
         uint64_t tsc_diff = new_tsc - last_timestamp;
         last_timestamp = new_tsc;
         timestamp_remainder += tsc_diff;
 
-        uint64_t seconds_inc = timestamp_remainder / tsc_cycles_per_second;
-        uint64_t cycles_left = timestamp_remainder % tsc_cycles_per_second;
+        uint64_t seconds_inc = timestamp_remainder / hal_monotonic_getfrequency();
+        uint64_t cycles_left = timestamp_remainder % hal_monotonic_getfrequency();
 
-        uint64_t fractional_nsec = (cycles_left * 1000000000ULL) / tsc_cycles_per_second;
+        uint64_t fractional_nsec = (cycles_left * 1000000000ULL) / hal_monotonic_getfrequency();
 
         current_time.tv_sec += seconds_inc;
         current_time.tv_nsec += fractional_nsec;
 
-        timestamp_remainder = cycles_left - ((fractional_nsec * tsc_cycles_per_second) / 1000000000ULL);
+        timestamp_remainder = cycles_left - ((fractional_nsec * hal_monotonic_getfrequency()) / 1000000000ULL);
 
         if (current_time.tv_nsec >= 1000000000)
         {

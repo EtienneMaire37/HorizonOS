@@ -1,3 +1,4 @@
+#include <cpu/cpu_info.h>
 #include <stdlib.h>
 #include <cmos/cmos.h>
 #include <pic/timer.h>
@@ -12,28 +13,37 @@ DEFINE_VECTOR(u64, uint64_t)
 
 generic_timestamp_t last_timestamp = 0, timestamp_remainder = 0;
 
-vector_u64_t timer_deadlines = vector_u64_init;
-generic_timestamp_t timer_deadline = 0;
+static vector_u64_t timer_deadlines = vector_u64_init;
+static generic_timestamp_t timer_deadline = 0;
 
 generic_timestamp_t hal_getmonotonic(void)
 {
     return rdtsc();
 }
+uint64_t hal_monotonic_getfrequency(void)
+{
+    return CPU_INFO.tsc_cycles_per_second;
+}
+bool hal_timers_initialized(void)
+{
+    return CPU_INFO.tsc_cycles_per_second != 0;
+}
+
 uint64_t __attribute__((const)) generic_timestamp_to_nanoseconds(generic_timestamp_t time)
 {
-    return 1000000000 * time / tsc_cycles_per_second;
+    return 1000000000 * time / hal_monotonic_getfrequency();
 }
 generic_timestamp_t __attribute__((const)) nanoseconds_to_generic_timestamp(uint64_t nanos)
 {
-    return nanos * tsc_cycles_per_second / 1000000000;
+    return nanos * hal_monotonic_getfrequency() / 1000000000;
 }
 uint64_t __attribute__((const)) generic_timestamp_to_milliseconds(generic_timestamp_t time)
 {
-    return 1000 * time / tsc_cycles_per_second;
+    return 1000 * time / hal_monotonic_getfrequency();
 }
 generic_timestamp_t __attribute__((const)) milliseconds_to_generic_timestamp(uint64_t millis)
 {
-    return millis * tsc_cycles_per_second / 1000;
+    return millis * hal_monotonic_getfrequency() / 1000;
 }
 
 void hal_timer_init(void)
@@ -69,8 +79,8 @@ void hal_timer_init(void)
 
     uint64_t tsc_per_second = rdtsc() - start_tsc;
 
-    if (!tsc_cycles_per_second)
-        tsc_cycles_per_second = tsc_per_second;
+    if (!CPU_INFO.tsc_cycles_per_second)
+        CPU_INFO.tsc_cycles_per_second = tsc_per_second;
 
     if (lapic)
         lapic->lvt_timer_register = APIC_TIMER_INT | LAPIC_TIMER_TSC_DEADLINE;

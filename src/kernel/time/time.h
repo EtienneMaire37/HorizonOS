@@ -5,7 +5,6 @@
 
 extern struct timespec current_time;
 
-// TODO: ASAP: Move all these to a per cpu structure (probably at gs base)
 extern bool tpause_supported;
 
 extern bool time_initialized;

@@ -91,7 +91,7 @@ bin/%.o: src/kernel/%.c src/kernel/link.ld limine/limine $(MLIBC_STAMP)
 	$(HOSGCC) -c $< -o $@ \
 	-MMD -MP \
 	-Wall -Werror -Wextra -Wno-empty-body -Wno-missing-field-initializers -fpie -fpic -Iroot/usr/include \
-	-O3 -mabi=sysv \
+	-O3 -mabi=sysv -flto=auto \
 	-std=gnu11 -nostdlib -ffreestanding -masm=intel -m64 -mno-ms-bitfields -mlong-double-80 -march=x86-64 \
 	-mno-red-zone \
 	-mgeneral-regs-only \
@@ -102,7 +102,7 @@ bin/%.asm.o: src/kernel/%.asm src/kernel/link.ld $(MLIBC_STAMP)
 	mkdir -p $(dir $@)
 	nasm -f elf64 $< -o $@
 $(KERNEL_ELF): $(KERNEL_OBJ) $(ASM_OBJ)
-	$(HOSGCC) -nostdlib -T src/kernel/link.ld -ffreestanding -pie -static \
+	$(HOSGCC) -nostdlib -flto=auto -T src/kernel/link.ld -ffreestanding -pie -static \
 	-o $@ \
 	$(KERNEL_OBJ) $(ASM_OBJ) \
 	-lgcc ${KERNEL_LDFLAGS}
