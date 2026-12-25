@@ -15,7 +15,7 @@ void __attribute__((noreturn)) test_function1(void)
     while ((volatile bool)true)
     {
         printf("Hello from test thread 1!\n");
-        LOG(TRACE, "Hello from thread 1!");
+        // LOG(TRACE, "Hello from thread 1!");
         thread_sleep_until(base + i * milliseconds_to_generic_timestamp(1000) / 5);
         i++;
     }
@@ -29,7 +29,7 @@ void __attribute__((noreturn)) test_function2(void)
     while ((volatile bool)true)
     {
         printf("Hello from test thread 2!\n");
-        LOG(TRACE, "Hello from thread 2!");
+        // LOG(TRACE, "Hello from thread 2!");
         thread_sleep_until(base + i * milliseconds_to_generic_timestamp(1000) / 3);
         i++;
     }

@@ -1,7 +1,6 @@
 #pragma once
 
-#include "cpu/cpu_info.h"
-#include "fpu/fpu.h"
+#include <cpu/cpu_info.h>
 #include <hal/generic_timer.h>
 #include <debug/out.h>
 #include <stdint.h>
@@ -48,9 +47,6 @@ typedef struct thread
     uint64_t fs_base, gs_base;
     uint8_t* fpu_state;
     per_cpu_data_t* cpu_struct;
-    bool fsgsbase;
-    xsave_instruction_t xsave_instruction;
-    uint64_t fpu_state_component_bitmap;
 
     // scheduler related stuff
     thread_state_t state;

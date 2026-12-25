@@ -22,5 +22,4 @@
 
 #define RTC_UPDATE_IN_PROGRESS      0x80
 
-// pause when waiting for one second, then don't when the rtc is updating as it should be very short
-#define rtc_wait_while_updating()  do { do { cmos_select_register(CMOS_REGISTER_STATUS_A); __builtin_ia32_pause(); } while(!(cmos_read_register() & RTC_UPDATE_IN_PROGRESS)); do { cmos_select_register(CMOS_REGISTER_STATUS_A); } while(cmos_read_register() & RTC_UPDATE_IN_PROGRESS); } while (0)
+#define rtc_wait_while_updating()  do { do { cmos_select_register(CMOS_REGISTER_STATUS_A); __builtin_ia32_pause(); } while(!(cmos_read_register() & RTC_UPDATE_IN_PROGRESS)); do { cmos_select_register(CMOS_REGISTER_STATUS_A); __builtin_ia32_pause(); } while(cmos_read_register() & RTC_UPDATE_IN_PROGRESS); } while (0)

@@ -26,6 +26,9 @@ typedef struct
     bool temperature_sensor;
     // tsc
     uint64_t tsc_cycles_per_second;
+    bool tsc_is_invariant;
+    // lapic timer
+    uint64_t lapic_timer_one_shot_frequency;
     // paging
     uint8_t physical_address_width; // M
     bool pat_enabled;
@@ -35,8 +38,9 @@ typedef struct
 
 #define CPU_INFO_INIT ((cpuid_info_t){ .xsave_instruction = NO_FPU, .fpu_default_state = NULL, .fpu_state_component_bitmap = 0, .xsave_supported = false, .fxsave_supported = false, \
                       .cpuid_highest_function_parameter = 0xffffffff, .cpuid_highest_extended_function_parameter = 0xffffffff, .manufacturer_id_string = { 0 }, .cpu_brand = CPU_UNKNOWN, \
-                      .temperature_sensor = false, .tsc_cycles_per_second = 0, .fsgsbase = false, \
-                      .physical_address_width = 36, .pat_enabled = false })
+                      .temperature_sensor = false, .tsc_cycles_per_second = 0, .tsc_is_invariant = false, .fsgsbase = false, \
+                      .physical_address_width = 36, .pat_enabled = false, \
+                      .lapic_timer_one_shot_frequency = 0 })
 
 #define CPU_INFO (get_cpu_struct()->cpu_info)
 

@@ -93,6 +93,9 @@ void _start(void)
         // * "The counter is available if the function CPUID.1:EDX.TSC[bit 4] = 1."
         // -> Intel manual Vol. 3B 18-42
         ASSERT(edx & (1 << 4));
+        
+        // TODO: Add full pic only support as a fallback when there is no apic
+        // TODO: Add support to the HPET as a replacement to the local apic timer
     }
 
     uint64_t cpu_count = 1;

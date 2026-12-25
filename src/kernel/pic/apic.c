@@ -87,6 +87,26 @@ void lapic_set_tpr(uint8_t p)
     else        wrmsr(IA32_X2APIC_TPR_MSR, val);
 }
 
+void lapic_write_timer_lvt(uint32_t lvt)
+{
+    if (lapic)  lapic->lvt_timer_register = lvt;
+    else        wrmsr(IA32_X2APIC_LVT_TIMER_MSR, lvt);
+}
+void lapic_write_divide_configuration(uint32_t conf)
+{
+    if (lapic)  lapic->divide_configuration_register = conf;
+    else        wrmsr(IA32_X2APIC_DIV_CONF_MSR, conf);
+}
+void lapic_write_initial_count(uint32_t count)
+{
+    if (lapic)  lapic->initial_count_register = count;
+    else        wrmsr(IA32_X2APIC_INIT_COUNT_MSR, count);
+}
+uint32_t lapic_read_current_count(void)
+{
+    return lapic ? lapic->current_count_register : rdmsr(IA32_X2APIC_CUR_COUNT_MSR);
+}
+
 uint32_t ioapic_read_register(volatile io_apic_registers_t* ioapic, uint8_t reg)
 {
     uint32_t flags = acquire_spinlock_noint(&ioapic_lock);

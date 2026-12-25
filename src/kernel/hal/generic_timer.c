@@ -1,3 +1,4 @@
+#include <pic/apic.h>
 #include <cpu/cpu_info.h>
 #include <stdlib.h>
 #include <cmos/cmos.h>
@@ -15,6 +16,8 @@ generic_timestamp_t last_timestamp = 0, timestamp_remainder = 0;
 
 static vector_u64_t timer_deadlines = vector_u64_init;
 static generic_timestamp_t timer_deadline = 0;
+
+generic_timer_deadline_method_t hal_deadline_method = DM_NONE;
 
 generic_timestamp_t hal_getmonotonic(void)
 {
@@ -54,38 +57,61 @@ void hal_timer_init(void)
         lapic_timer_tsc_deadline_mode_support = !!(ecx & (1 << 24));
     }
     
-    // For now, but really shouldn't assert this
-    // TODO: Add support to lapic timer in one shot mode
-    ASSERT(lapic_timer_tsc_deadline_mode_support);
-    
-    try_calibrate_tsc_with_cpuid();
-
-    rtc_wait_while_updating();
-
-    uint64_t start_tsc = rdtsc();
-
-    if (lapic)
-    {
-        lapic->divide_configuration_register = LAPIC_TIMER_DIVIDE_BY_16;
-        lapic->initial_count_register = 0xffffffff;
-    }
+    if (lapic_timer_tsc_deadline_mode_support)
+        hal_deadline_method = DM_LAPIC_TSC_DEADLINE;
     else
+        hal_deadline_method = DM_LAPIC_ONE_SHOT;
+    // TODO: Other fallbacks
+    
+    if (CPU_INFO.cpuid_highest_extended_function_parameter >= 0x07)
     {
-        wrmsr(IA32_X2APIC_DIV_CONF_MSR, LAPIC_TIMER_DIVIDE_BY_16);
-        wrmsr(IA32_X2APIC_INIT_COUNT_MSR, 0xffffffff);
+        uint32_t eax, ebx, ecx, edx = 0;
+        cpuid(0x07, eax, ebx, ecx, edx);
+        CPU_INFO.tsc_is_invariant = !!(edx & (1 << 8));
     }
 
-    rtc_wait_while_updating();
-
-    uint64_t tsc_per_second = rdtsc() - start_tsc;
+    // TODO: Use HPET as a fallback
+    ASSERT(CPU_INFO.tsc_is_invariant);
+    
+    if (CPU_INFO.cpuid_highest_function_parameter >= 0x15)
+    {
+        uint32_t eax = 0, ebx = 0, ecx = 0, edx;
+        cpuid(0x15, eax, ebx, ecx, edx);
+        if (eax != 0 && ebx != 0 && ecx != 0)
+            CPU_INFO.tsc_cycles_per_second = (uint64_t)ecx * ebx / eax;
+    }
 
     if (!CPU_INFO.tsc_cycles_per_second)
-        CPU_INFO.tsc_cycles_per_second = tsc_per_second;
+    {
+        // Use rtc to synchronize for now
+        rtc_wait_while_updating();
 
-    if (lapic)
-        lapic->lvt_timer_register = APIC_TIMER_INT | LAPIC_TIMER_TSC_DEADLINE;
+        uint64_t start_tsc = rdtsc();
+
+        const uint32_t lapic_divide_factor = 16;
+        const uint32_t lapic_divide_conf = LAPIC_TIMER_DIVIDE_BY_16;
+        
+        lapic_write_divide_configuration(lapic_divide_conf);
+        lapic_write_initial_count(0xffffffff);
+
+        rtc_wait_while_updating();
+
+        // read tsc before local apic because rdtsc is really fast
+        uint64_t tsc_per_second = rdtsc() - start_tsc;
+        uint64_t lapic_current_count = lapic_read_current_count();
+
+        CPU_INFO.lapic_timer_one_shot_frequency = (0xffffffff - lapic_current_count) * lapic_divide_factor;
+        CPU_INFO.tsc_cycles_per_second = tsc_per_second;
+    }
+
+    // Reset
+    lapic_write_initial_count(0);
+    if (hal_deadline_method == DM_LAPIC_TSC_DEADLINE)
+        lapic_write_timer_lvt(APIC_TIMER_INT | LAPIC_TIMER_TSC_DEADLINE);
+    else if (hal_deadline_method == DM_LAPIC_ONE_SHOT)
+        lapic_write_timer_lvt(APIC_TIMER_INT | LAPIC_TIMER_ONE_SHOT);
     else
-        wrmsr(IA32_X2APIC_LVT_TIMER_MSR, APIC_TIMER_INT | LAPIC_TIMER_TSC_DEADLINE);
+        abort();
 
     last_timestamp = hal_getmonotonic();
 }

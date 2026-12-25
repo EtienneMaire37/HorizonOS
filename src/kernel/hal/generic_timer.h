@@ -5,8 +5,18 @@
 
 _Static_assert(__SIZEOF_INT128__ == 16, "Toolchain doesn't support 128bit integers");
 typedef unsigned __int128 generic_timestamp_t;
+typedef enum
+{
+    DM_NONE,
+    DM_LAPIC_TSC_DEADLINE,
+    DM_LAPIC_ONE_SHOT,
+    DM_HPET,
+    DM_RTC,
+    DM_PIT
+} generic_timer_deadline_method_t;
 
 extern generic_timestamp_t last_timestamp, timestamp_remainder;
+extern generic_timer_deadline_method_t hal_deadline_method;
 
 #define GENERIC_TIMER_INT APIC_TIMER_INT
 

@@ -35,6 +35,10 @@ void lapic_send_eoi(void);
 void lapic_set_spurious_interrupt_number(uint8_t int_num);
 void lapic_enable(void);
 void lapic_set_tpr(uint8_t p);
+void lapic_write_timer_lvt(uint32_t lvt);
+void lapic_write_divide_configuration(uint32_t conf);
+void lapic_write_initial_count(uint32_t count);
+uint32_t lapic_read_current_count(void);
 
 static inline bool is_bsp(void)
 {
