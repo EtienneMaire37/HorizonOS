@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cpu/cpu_info.h>
+#include <cpu/segbase.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
@@ -11,23 +13,31 @@ typedef uint64_t virtual_address_t;
 
 #define enable_interrupts()         do { asm volatile ("sti"); } while (0)
 #define disable_interrupts()        do { asm volatile ("cli"); } while (0)
+// Uses interrupt shadowing to fix race conditions
 #define enable_interrupts_and_hlt() do { asm volatile ("sti\n\thlt"); } while (0)
 
-#define hlt()                   do { asm volatile ("hlt"); } while (0)
-#define ud()                    do { asm volatile ("ud2"); } while (0)
+#define hlt()                            do { asm volatile ("hlt"); } while (0)
+#define monitor(addr, extensions, hints) do { asm volatile ("monitor" :: "a"(addr), "c"(extensions), "d"(hints)); } while (0)
+#define mwait(hints, extensions)         do { asm volatile ("mwait" :: "a"(hints), "c"(extensions)); } while (0)
 
-#define swapgs()                do { asm volatile ("swapgs"); } while (0)
+#define swapgs()                         do { asm volatile ("swapgs"); } while (0)
 
-#define mfence()                do { asm volatile ("mfence"); } while (0)
-
-#define tpause(state, deadline) do { asm volatile ("tpause %0" :: "r"(state), "a"((deadline) & 0xffffffff), "d"((deadline) >> 32)); } while (0)
+#define tpause(state, deadline)          do { asm volatile ("tpause %0" :: "r"(state), "a"((deadline) & 0xffffffff), "d"((deadline) >> 32)); } while (0)
 
 static inline void __attribute__((noreturn)) _halt()
 {
     while (true)
     {
         disable_interrupts();
-        hlt();
+        // TODO: monitor/mwait
+        if (CPU_INFO.monitor_mwait)
+        {
+            uint8_t dont[CPU_INFO.largest_monitor_line_size];
+            monitor(&dont, 0, 0);
+            mwait((((CPU_INFO.deepest_ps_c_state - 1) & 0b1111) << 4) | ((CPU_INFO.mwait_c_sub_states[CPU_INFO.deepest_ps_c_state] - 1) & 0b1111), 0);
+        }
+        else
+            hlt();
     }
     __builtin_unreachable();
 }

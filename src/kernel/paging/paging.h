@@ -66,6 +66,8 @@ static inline uint64_t get_physical_address_mask(void)
 
 static inline void init_pat(void)
 {
+    if (CPU_INFO.cpuid_highest_function_parameter < 1) return;
+    
     uint32_t eax, ebx, ecx, edx = 0;
     cpuid(1, eax, ebx, ecx, edx);
 

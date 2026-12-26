@@ -102,6 +102,7 @@ void switch_task(void)
         
         // NOTE: interrupt shadowing trickery to avoid race conditions
         enable_interrupts_and_hlt();
+        // TODO: MONITOR/MWAIT
         disable_interrupts();
         next = schedule();
     }

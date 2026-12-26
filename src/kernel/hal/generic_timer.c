@@ -52,6 +52,7 @@ generic_timestamp_t __attribute__((const)) milliseconds_to_generic_timestamp(uin
 
 void hal_timer_init(void)
 {
+    if (CPU_INFO.cpuid_highest_function_parameter >= 1)
     {
         uint32_t eax, ebx, ecx = 0, edx;
         cpuid(1, eax, ebx, ecx, edx);
@@ -71,7 +72,7 @@ void hal_timer_init(void)
         CPU_INFO.tsc_is_invariant = !!(edx & (1 << 8));
     }
 
-    // TODO: Use HPET as a fallback
+    // TODO: Use HPET as a fallback and/or recompute tsc frequency on smi
     ASSERT(CPU_INFO.tsc_is_invariant);
     
     if (CPU_INFO.cpuid_highest_function_parameter >= 0x15)
