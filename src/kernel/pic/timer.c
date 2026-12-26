@@ -1,5 +1,5 @@
-#include "cpu/cpu_info.h"
-#include "pic/apic.h"
+#include <cpu/cpu_info.h>
+#include <pic/apic.h>
 #include <hal/generic_timer.h>
 #include <pic/timer.h>
 #include <time/time.h>
@@ -13,20 +13,25 @@
 #include <panic/panic.h>
 #include <sys/types.h>
 
-DEFINE_VECTOR(u64, uint64_t)
-
-vector_u64_t tsc_deadlines = vector_u64_init;
-bool lapic_timer_tsc_deadline_mode_support = false;
-uint64_t target_deadline = 0;
-
 void apic_timer_set_next_deadline(generic_timestamp_t deadline)
 {
-    if (lapic) mfence();
     ASSUME(!(deadline >> 64));
     if (hal_deadline_method == DM_LAPIC_TSC_DEADLINE)
         wrmsr(IA32_TSC_DEADLINE_MSR, deadline);
     else if (hal_deadline_method == DM_LAPIC_ONE_SHOT)
-        lapic_write_initial_count(CPU_INFO.lapic_timer_one_shot_frequency * (deadline - hal_getmonotonic()) / hal_monotonic_getfrequency());
+    {
+        generic_timestamp_t monotonic = hal_getmonotonic();
+        if (monotonic >= deadline)
+        // send an interrupt immediately
+            lapic_write_initial_count(1);
+        else
+        {
+            uint64_t offset = deadline - monotonic;
+            uint64_t count = CPU_INFO.lapic_timer_one_shot_frequency * offset / hal_monotonic_getfrequency();
+            if (count == 0) count = 1;
+            lapic_write_initial_count(count);
+        }
+    }
     else
         abort();
 }

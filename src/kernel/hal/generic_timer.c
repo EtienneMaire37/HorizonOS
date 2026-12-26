@@ -1,3 +1,4 @@
+#include <debug/out.h>
 #include <pic/apic.h>
 #include <cpu/cpu_info.h>
 #include <stdlib.h>
@@ -29,7 +30,7 @@ uint64_t hal_monotonic_getfrequency(void)
 }
 bool hal_timers_initialized(void)
 {
-    return CPU_INFO.tsc_cycles_per_second != 0;
+    return CPU_INFO.hal_timers_initialized;
 }
 
 uint64_t __attribute__((const)) generic_timestamp_to_nanoseconds(generic_timestamp_t time)
@@ -54,10 +55,10 @@ void hal_timer_init(void)
     {
         uint32_t eax, ebx, ecx = 0, edx;
         cpuid(1, eax, ebx, ecx, edx);
-        lapic_timer_tsc_deadline_mode_support = !!(ecx & (1 << 24));
+        CPU_INFO.lapic_timer_tsc_deadline_mode_support = !!(ecx & (1 << 24));
     }
     
-    if (lapic_timer_tsc_deadline_mode_support)
+    if (CPU_INFO.lapic_timer_tsc_deadline_mode_support)
         hal_deadline_method = DM_LAPIC_TSC_DEADLINE;
     else
         hal_deadline_method = DM_LAPIC_ONE_SHOT;
@@ -100,7 +101,7 @@ void hal_timer_init(void)
         uint64_t tsc_per_second = rdtsc() - start_tsc;
         uint64_t lapic_current_count = lapic_read_current_count();
 
-        CPU_INFO.lapic_timer_one_shot_frequency = (0xffffffff - lapic_current_count) * lapic_divide_factor;
+        CPU_INFO.lapic_timer_one_shot_frequency = (0xffffffff - lapic_current_count); // don't need * lapic_divide_factor; as it would get cancelled out later anyways
         CPU_INFO.tsc_cycles_per_second = tsc_per_second;
     }
 
@@ -112,6 +113,8 @@ void hal_timer_init(void)
         lapic_write_timer_lvt(APIC_TIMER_INT | LAPIC_TIMER_ONE_SHOT);
     else
         abort();
+
+    CPU_INFO.hal_timers_initialized = true;
 
     last_timestamp = hal_getmonotonic();
 }
@@ -161,6 +164,7 @@ void hal_timer_add_new_deadline(generic_timestamp_t absolute_timestamp)
 }
 void hal_timer_handle_irq(void)
 {
+    LOG(TRACE, "HAL timer IRQ!");
     uint32_t flags = acquire_spinlock_noint(&timer_deadlines.lock);
     const uint64_t tsc = hal_getmonotonic();
     size_t len;

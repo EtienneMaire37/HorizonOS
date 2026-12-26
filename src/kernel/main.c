@@ -502,9 +502,8 @@ void _start(void)
     {
         uint32_t eax, ebx, ecx, edx = 0;
         cpuid_with_ecx(7, 0, eax, ebx, ecx, edx);
-        tpause_supported = !!(ecx & (1ULL << 5));
-
-        if (tpause_supported)
+        CPU_INFO.tpause_supported = !!(ecx & (1ULL << 5));
+        if (CPU_INFO.tpause_supported)
             LOG(INFO, "TPAUSE supported");
         else
             LOG(WARNING, "TPAUSE not supported");

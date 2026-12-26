@@ -24,7 +24,7 @@ void handle_apic_irq(interrupt_registers_t* registers)
     {
         hal_timer_handle_irq();
 
-        const uint64_t tsc = rdtsc();
+        const uint64_t monotonic = hal_getmonotonic();
 
         uint32_t flags = acquire_spinlock_noint(&poll_queue.lock);
         // TODO: Sort the list for better performance
@@ -34,7 +34,7 @@ void handle_apic_irq(interrupt_registers_t* registers)
         {
             poll_context_ll_item_t* cur = it;
             it = it->next;
-            if (cur->data.deadline <= tsc)
+            if (cur->data.deadline <= monotonic)
             {
                 *last = cur->next;
                 free(cur->data.fds);

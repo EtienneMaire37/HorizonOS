@@ -1,3 +1,4 @@
+#include "cpu/cpu_info.h"
 #include <cpu/registers.h>
 #include <hal/generic_timer.h>
 #include <time.h>
@@ -10,10 +11,6 @@
 
 struct timespec current_time;
 bool time_initialized = false;
-
-DEFINE_VECTOR(u64, uint64_t)
-
-bool tpause_supported = false;
 
 spinlock_noint_t time_lock = SPINLOCK_NOINT_INIT;
 
@@ -50,7 +47,7 @@ void ksleep(generic_timestamp_t time)
 {
     // * Should guarantee to wait AT LEAST time
     uint64_t deadline = hal_getmonotonic() + time;
-    if (tpause_supported)
+    if (CPU_INFO.tpause_supported)
         tpause(1, deadline);
     else
     {

@@ -5,8 +5,6 @@
 
 extern struct timespec current_time;
 
-extern bool tpause_supported;
-
 extern bool time_initialized;
 
 void resolve_time(void);
