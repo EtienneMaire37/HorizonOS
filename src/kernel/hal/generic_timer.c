@@ -66,7 +66,7 @@ void hal_timer_init(void)
     if (CPU_INFO.cpuid_highest_extended_function_parameter >= 0x07)
     {
         uint32_t eax, ebx, ecx, edx = 0;
-        cpuid(0x07, eax, ebx, ecx, edx);
+        cpuid(0x80000007, eax, ebx, ecx, edx);
         CPU_INFO.tsc_is_invariant = !!(edx & (1 << 8));
     }
 
