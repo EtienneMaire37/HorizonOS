@@ -5,7 +5,6 @@
 #include <cpu/cpu_info.h>
 #include <stdlib.h>
 #include <cmos/cmos.h>
-#include <pic/timer.h>
 #include <cpu/tsc.h>
 #include <multicore/spinlock.h>
 #include <hal/generic_timer.h>
@@ -86,8 +85,8 @@ void hal_timer_init(void)
             CPU_INFO.tsc_cycles_per_second = (uint64_t)ecx * ebx / eax;
     }
 
-    // !!! ONE SHOT MODE IS BROKEN
-    // This makes the timer code not work for some reason
+    // Doesn't work for some reason...
+    // Same thing with one shot mode
     // // Map PIT IRQ
     // apic_map_irq_from_source(0, APIC_PIT_INT);
     
@@ -98,9 +97,13 @@ void hal_timer_init(void)
     
         lapic_write_divide_configuration(lapic_divide_conf);
         lapic_write_initial_count(0xffffffff);
+
+        lfence();
         uint64_t start_tsc = rdtsc();
 
-        const int frac = 100; // 10ms
+        // The lowest this value can be is 19 theoratically but i would never make it less than 25 honestly
+        const int frac = 25;
+
         // TODO: Use other timers to calibrate and use pit as a fallback since there
         // is no guarantee it is present (and it is not really precise)
         pit_channel0_write_reload_count(0xffff);
@@ -108,7 +111,10 @@ void hal_timer_init(void)
             __builtin_ia32_pause();
 
         // read tsc before local apic because rdtsc is really fast
-        uint64_t tsc_per_second = (rdtsc() - start_tsc) * frac;
+        uint64_t end_tsc = rdtscp(NULL);
+        lfence();
+
+        uint64_t tsc_per_second = (end_tsc - start_tsc) * frac;
         CPU_INFO.lapic_timer_one_shot_frequency = (uint64_t)(0xffffffff - lapic_read_current_count()) * frac; // don't need * lapic_divide_factor; as it would get cancelled out later anyways
         LOG(TRACE, "LAPIC Timer Frequency: %" PRIu64, CPU_INFO.lapic_timer_one_shot_frequency);
         if (!CPU_INFO.tsc_cycles_per_second)
@@ -165,14 +171,12 @@ void hal_timer_add_new_deadline(generic_timestamp_t absolute_timestamp)
     }
     uint64_t closest_deadline = *__vector_u64_at(&timer_deadlines, len);
     if (len == 0 || timer_deadline > closest_deadline)
-    {
-        timer_deadline = closest_deadline;
-        apic_timer_set_next_deadline(closest_deadline);
-    }
+        ___hal_timer_set_next_deadline(closest_deadline);
     release_spinlock_noint(&timer_deadlines.lock, flags);
 }
 void hal_timer_handle_irq(void)
 {
+    // printf("hal, handling irq\n");
     uint32_t flags = acquire_spinlock_noint(&timer_deadlines.lock);
     const uint64_t tsc = hal_getmonotonic();
     size_t len;
@@ -184,13 +188,34 @@ void hal_timer_handle_irq(void)
         uint64_t new_deadline = *__vector_u64_at(&timer_deadlines, len - 1);
         if (new_deadline > tsc)
         {
-            timer_deadline = new_deadline;
-            apic_timer_set_next_deadline(new_deadline);
+            ___hal_timer_set_next_deadline(new_deadline);
             break;
         }
+        // printf("hal, removing deadline %" PRIu64 "\n", (uint64_t)new_deadline);
         __vector_u64_pop_back(&timer_deadlines);
     }
     release_spinlock_noint(&timer_deadlines.lock, flags);
     resolve_time();
 }
 
+void ___hal_timer_set_next_deadline(generic_timestamp_t deadline)
+{
+    ASSUME(!(deadline >> 64));
+    // printf("hal, setting next deadline to %" PRIu64 "\n", (uint64_t)deadline);
+    timer_deadline = deadline;
+    if (hal_deadline_method == DM_LAPIC_TSC_DEADLINE)
+        wrmsr(IA32_TSC_DEADLINE_MSR, deadline);
+    else if (hal_deadline_method == DM_LAPIC_ONE_SHOT)
+    {
+        generic_timestamp_t monotonic = hal_getmonotonic();
+        // Use a 128 bit type to fix overflow bugs
+        generic_timestamp_t offset = deadline - monotonic;
+        uint64_t count = monotonic >= deadline ? 1 : CPU_INFO.lapic_timer_one_shot_frequency * offset / hal_monotonic_getfrequency();
+        if (count == 0) count = 1;
+        // if (count == 1)
+        //     printf("hal, sending interrupt immediately\n");
+        lapic_write_initial_count(count);
+    }
+    else
+        abort();
+}

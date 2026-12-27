@@ -1,3 +1,4 @@
+#include <paging/paging.h>
 #include <memalloc/virtual_memory_allocator.h>
 #include <cpu/memory.h>
 #include <memalloc/page_frame_allocator.h>
@@ -14,12 +15,13 @@ static void* __vmm_find_free_pages(void* hint, size_t pages, memory_half_t half)
     ASSUME(vmm_initialized);
     for (uint64_t vaddr = ((uint64_t)current_hint + 0xfff) & ~0xfff;; vaddr += 0x1000)
     {
-        if (half == LOWER_HALF) vaddr &= ~0xffff800000000000ULL;
-        else                    vaddr |=  0xffff800000000000ULL;
-        if ((vaddr & ~0xffff800000000000ULL) + 0x1000ULL * pages >= 0x800000000000)
-            vaddr = start + half * 0xffff800000000000ULL;
-        if (vaddr <= start + half * 0xffff800000000000ULL)
-            vaddr = start + half * 0xffff800000000000ULL;
+        // Assumes CANONICAL_ADDRESS_HOLE_END=-CANONICAL_ADDRESS_HOLE_START
+        if (half == LOWER_HALF) vaddr &= ~CANONICAL_ADDRESS_HOLE_END;
+        else                    vaddr |=  CANONICAL_ADDRESS_HOLE_END;
+        if ((vaddr & ~CANONICAL_ADDRESS_HOLE_END) + 0x1000ULL * pages >= CANONICAL_ADDRESS_HOLE_START)
+            vaddr = start + half * CANONICAL_ADDRESS_HOLE_END;
+        if (vaddr <= start + half * CANONICAL_ADDRESS_HOLE_END)
+            vaddr = start + half * CANONICAL_ADDRESS_HOLE_END;
 
         bool found_space = true;
         for (uint64_t offset = 0; offset < 0x1000ULL * pages; offset += 0x1000)

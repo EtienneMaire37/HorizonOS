@@ -8,7 +8,21 @@
 
 #include <stdbool.h>
 
-#define CANONICAL_ADDRESS_HOLE_START    0x800000000000
+// 4 level paging
+#define CANONICAL_ADDRESS_HOLE_START    0x0000800000000000ULL
+#define CANONICAL_ADDRESS_HOLE_END      0xffff800000000000ULL
+
+static inline bool __attribute__((const)) is_address_canonical(uint64_t address)
+{
+    return (address < CANONICAL_ADDRESS_HOLE_START) || (address >= CANONICAL_ADDRESS_HOLE_END);
+}
+static inline uint64_t __attribute__((const)) make_address_canonical(uint64_t address)
+{
+    if (address & CANONICAL_ADDRESS_HOLE_START)
+        return address | CANONICAL_ADDRESS_HOLE_END;
+    else
+        return address & (CANONICAL_ADDRESS_HOLE_START - 1);
+}
 
 extern uint64_t PHYS_MAP_BASE;
 extern uint64_t* global_cr3;

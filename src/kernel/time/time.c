@@ -7,7 +7,6 @@
 #include <time/time.h>
 #include <cpu/util.h>
 #include <cpu/tsc.h>
-#include <pic/timer.h>
 
 struct timespec current_time;
 bool time_initialized = false;

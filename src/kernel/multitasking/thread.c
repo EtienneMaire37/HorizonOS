@@ -1,7 +1,6 @@
 #include <hal/generic_timer.h>
 #include <time/time.h>
 #include <cpu/tsc.h>
-#include <pic/timer.h>
 #include <multitasking/multitasking.h>
 #include <multitasking/virtual_address_space.h>
 #include <multitasking/queue.h>

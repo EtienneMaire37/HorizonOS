@@ -8,7 +8,6 @@
 #include <multitasking/multitasking.h>
 #include <vfs/vnode.h>
 #include <debug/out.h>
-#include <pic/timer.h>
 #include <vfs/vnode_ref.h>
 #include <abi-bits/errno.h>
 #include <stdlib.h>

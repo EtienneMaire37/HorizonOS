@@ -8,7 +8,6 @@
 #include <pic/apic.h>
 #include <terminal/textio.h>
 #include <multitasking/multitasking.h>
-#include <pic/timer.h>
 #include <cpu/tsc.h>
 #include <util/lambda.h>
 #include <multitasking/queue.h>

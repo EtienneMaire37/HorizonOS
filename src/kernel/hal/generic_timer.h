@@ -34,3 +34,4 @@ generic_timestamp_t __attribute__((const)) milliseconds_to_generic_timestamp(uin
 void hal_timer_init(void);
 void hal_timer_add_new_deadline(generic_timestamp_t absolute_timestamp);
 void hal_timer_handle_irq(void);
+void ___hal_timer_set_next_deadline(generic_timestamp_t deadline);

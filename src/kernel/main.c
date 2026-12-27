@@ -15,7 +15,6 @@
 #include <stddef.h>
 #include <cpu/temp.h>
 #include <cpu/util.h>
-#include <pic/timer.h>
 #include <boot/limine.h>
 #include <inttypes.h>
 #include <limits.h>

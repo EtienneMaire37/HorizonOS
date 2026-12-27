@@ -119,7 +119,7 @@ void pfa_detect_usable_memory(void)
     printf("PFA: bitmap address: %p\n", bitmap);
 
     if (first_alloc_block >= usable_memory_blocks)
-    goto no_memory;
+        goto no_memory;
 
     if (usable_memory_map[first_alloc_block].total_pages <= bitmap_pages)
         first_alloc_block++;
