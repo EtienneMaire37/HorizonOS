@@ -86,7 +86,6 @@ _interrupt_handler:
 	je .dont_swapgs1
 	swapgs
 .dont_swapgs1:
-
     push rax
     push rcx
     push rdx
@@ -122,19 +121,7 @@ _interrupt_handler:
 
     mov rdi, rsp
 
-    ; * "The common recommendation is to use interrupt gates so that the assembly part of the interrupt handler
-    ; * can fully save all necessary registers to the stack before conditionally enabling interrupts
-    ; * (if "enough" stack space is left for the kernel, for some measure of "enough").
-    ; * This way, interrupts are enabled most of the time."
-    ; * -> nullplan
-    cmp qword [rsp + 8 * 19], 32 ; irq
-    jge .dont_sti
-    sti
-.dont_sti:
     call interrupt_handler
-global intret
-intret:
-    cli
 
     add rsp, 8 ; padding
 

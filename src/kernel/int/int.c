@@ -1,9 +1,7 @@
+#include <cpu/util.h>
 #include <multitasking/thread.h>
 #include <initrd/initrd.h>
 #include <stddef.h>
-
-initrd_file_t* kernel_symbols_file = NULL;
-
 #include <sys/wait.h>
 #include <multitasking/syscall.h>
 #include <int/int.h>
@@ -13,10 +11,20 @@ initrd_file_t* kernel_symbols_file = NULL;
 #include <multitasking/multitasking.h>
 #include <panic/panic.h>
 
-#define return_from_isr() return; // { if (multitasking_enabled) { if (registers->cs != KERNEL_CODE_SEGMENT) task_handle_signal_to_userspace(registers); } task_exit_critical_section(current_thread); return; }
+initrd_file_t* kernel_symbols_file = NULL;
+
+#define return_from_isr() do { disable_interrupts(); return; } while (0) // { if (multitasking_enabled) { if (registers->cs != KERNEL_CODE_SEGMENT) task_handle_signal_to_userspace(registers); } task_exit_critical_section(current_thread); return; }
 
 void interrupt_handler(interrupt_registers_t* registers)
 {
+    // "The common recommendation is to use interrupt gates so that the assembly part of the interrupt handler
+    // can fully save all necessary registers to the stack before conditionally enabling interrupts
+    // (if "enough" stack space is left for the kernel, for some measure of "enough").
+    // This way, interrupts are enabled most of the time."
+    // -> nullplan
+    if (registers->interrupt_number >= 32) // Exception
+        enable_interrupts();
+    
     if (registers->interrupt_number == NON_MASKABLE_INTERRUPT)
         return_from_isr();
     
