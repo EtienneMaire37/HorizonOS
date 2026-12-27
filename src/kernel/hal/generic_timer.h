@@ -15,7 +15,7 @@ typedef enum
     DM_PIT
 } generic_timer_deadline_method_t;
 
-extern generic_timestamp_t last_timestamp, timestamp_remainder;
+extern volatile generic_timestamp_t last_timestamp, timestamp_remainder;
 extern generic_timer_deadline_method_t hal_deadline_method;
 
 #define GENERIC_TIMER_INT APIC_TIMER_INT

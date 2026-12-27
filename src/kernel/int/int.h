@@ -67,6 +67,7 @@ typedef struct __attribute__((packed)) interrupt_registers
 #define APIC_TIMER_INT  0x80
 #define APIC_PS2_1_INT  0x81
 #define APIC_PS2_2_INT  0x82
+#define APIC_PIT_INT    0x83
 
 static inline const char* get_error_message(uint32_t fault, uint32_t error_code)
 {

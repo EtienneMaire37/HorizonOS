@@ -58,8 +58,6 @@ void rtc_get_time(void)
     {
         if (pm)
             system_hours = (system_hours + 12) % 24;    // 12pm = 0am, 12am = 12am
-        else
-            system_hours = system_hours;
     }
 
     current_time.tv_sec = time_to_unix(system_year, system_month, system_day, system_hours, system_minutes, system_seconds);

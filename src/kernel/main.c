@@ -525,6 +525,26 @@ void _start(void)
     printf(" | Done\n");
     LOG(INFO, "APIC enabled");
 
+    LOG(INFO, "Parsing ACPI tables..");
+    printf("Parsing ACPI tables...\n");
+    acpi_find_tables();
+    printf("Done.\n");
+    LOG(INFO, "Done parsing ACPI tables.");
+
+    /*
+     * Check bit 1 (value = 2, the "8042" flag) in the "IA PC Boot Architecture Flags" field at offset 109 in the Fixed ACPI Description Table (FADT).
+     * If this bit is clear, then there is no PS/2 Controller to configure.
+     * Otherwise, if the bit is set, or the system doesn't support ACPI (no ACPI tables and no FADT) then there is a PS/2 Controller.
+     */
+    if (fadt)
+    {
+        ps2_controller_connected = acpi_revision == ACPI_1_0 ? true : !!(fadt->boot_architecture_flags & 0b10);
+        LOG(INFO, "Preferred power management profile : %s (%u)", fadt->preferred_power_management_profile > 7 ? "Unknown" :
+            preferred_power_management_profile_text[fadt->preferred_power_management_profile], fadt->preferred_power_management_profile);
+        printf("Preferred power management profile : %s (%u)\n", fadt->preferred_power_management_profile > 7 ? "Unknown" :
+            preferred_power_management_profile_text[fadt->preferred_power_management_profile], fadt->preferred_power_management_profile);
+    }
+
     LOG(INFO, "Calibrating timers and the TSC");
     printf("Calibrating timers and the TSC");
     fflush(stdout);
@@ -577,31 +597,14 @@ void _start(void)
 
     LOG(DEBUG, "Done setting up FS/GS segment bases");
 
-    enable_interrupts();
-
-    LOG(INFO, "Parsing ACPI tables..");
-    printf("Parsing ACPI tables...\n");
-    acpi_find_tables();
-
-    ps2_controller_connected = acpi_revision == ACPI_1_0 ? true : (fadt->boot_architecture_flags & 0b10) == 0b10;
-    LOG(INFO, "Preferred power management profile : %s (%u)", fadt->preferred_power_management_profile > 7 ? "Unknown" :
-        preferred_power_management_profile_text[fadt->preferred_power_management_profile], fadt->preferred_power_management_profile);
-    printf("Preferred power management profile : %s (%u)\n", fadt->preferred_power_management_profile > 7 ? "Unknown" :
-        preferred_power_management_profile_text[fadt->preferred_power_management_profile], fadt->preferred_power_management_profile);
-
-    disable_interrupts();
+    if (ps2_controller_connected)
     {
-        if (ps2_controller_connected)
-        {
-            apic_map_irq_from_source(1, APIC_PS2_1_INT);
-            apic_map_irq_from_source(12, APIC_PS2_2_INT);
-        }
-        // TODO: Add OSPM support and map fadt->sci_interrupt
+        apic_map_irq_from_source(1, APIC_PS2_1_INT);
+        apic_map_irq_from_source(12, APIC_PS2_2_INT);
     }
-    enable_interrupts();
+    // TODO: Add OSPM support and map fadt->sci_interrupt
 
-    printf("Done.\n");
-    LOG(INFO, "Done parsing ACPI tables.");
+    enable_interrupts();
 
     if (ps2_controller_connected)
     {
@@ -609,8 +612,6 @@ void _start(void)
         printf("Detecting PS/2 devices\n");
 
         ps2_device_1_interrupt = ps2_device_2_interrupt = false;
-
-        ksleep(milliseconds_to_generic_timestamp(PS2_WAIT_TIME));
 
         ps2_controller_init();
         ps2_detect_devices();

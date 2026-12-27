@@ -202,9 +202,10 @@ struct madt_entry_header* find_entry_in_madt(bool (*test_func)(struct madt_entry
 
 void apic_map_irq_from_source(int irq_number, int isr_number)
 {
-    ASSUME(madt);
+    ASSERT(madt);
 
     LOG(DEBUG, "Mapping IRQ %d to ISR %d", irq_number, isr_number);
+    ASSERT(isr_number >= 0x30 && isr_number <= 0xFE);
 
     struct madt_entry_header* irq_source_entry = find_entry_in_madt(lambda(bool, (struct madt_entry_header* header)
     {
@@ -218,7 +219,8 @@ void apic_map_irq_from_source(int irq_number, int isr_number)
     }
     ));
 
-    uint32_t gsi = irq_source_entry ? ((struct madt_ioapic_interrupt_source_override_entry*)irq_source_entry)->gsi : (uint32_t)irq_number;
+    struct madt_ioapic_interrupt_source_override_entry* iso_entry = (struct madt_ioapic_interrupt_source_override_entry*)irq_source_entry;
+    uint32_t gsi = iso_entry ? iso_entry->gsi : (uint32_t)irq_number;
 
     LOG(DEBUG, "GSI for IRQ source %d is %u", irq_number, gsi);
 
@@ -249,15 +251,50 @@ void apic_map_irq_from_source(int irq_number, int isr_number)
     // TODO: Use logical destination mode
     ASSUME(lapic_id == (lapic_id & 0xff));
     volatile io_apic_registers_t* ioapic = map_ioapic_in_current_vas(ioapic_entry->ioapic_address);
-    uint64_t redirection_entry = ioapic_read_redirection_entry(ioapic, gsi - ioapic_entry->gsi_base);
-    ioapic_write_redirection_entry(ioapic, gsi - ioapic_entry->gsi_base,
-        (redirection_entry & (0x00FFFFFFFFFE0000)) |
+    uint64_t redirection_entry = (
+        isr_number |
         APIC_DELIVERY_FIXED |
         APIC_DESTINATION_PHYSICAL |
         APIC_POLARITY_ACTIVE_HIGH |
+        (iso_entry ? 0 :
         APIC_TRIGGER_EDGE |
-        APIC_MASK_ENABLED |
+        APIC_MASK_ENABLED) |
         ((uint64_t)lapic_id << 56));
+    if (iso_entry)
+    {
+        if ((iso_entry->flags & 0b11) == 0b00 ||
+            (iso_entry->flags & 0b11) == 0b10) // reserved should never happen but i assume it's a default here
+        {
+            // default settings for bus
+            redirection_entry |= APIC_POLARITY_ACTIVE_HIGH;
+        }
+        else if (iso_entry->flags & 0b01)
+        {
+            // here for the code to be clean but just 0 really
+            redirection_entry |= APIC_POLARITY_ACTIVE_HIGH;
+        }
+        else // iso_entry->flags & 0b10
+        {
+            redirection_entry |= APIC_POLARITY_ACTIVE_LOW;
+        }
+
+        if ((iso_entry->flags & 0b1100) == 0b0000 ||
+            (iso_entry->flags & 0b1100) == 0b1000)
+        {
+            // default settings for bus
+            redirection_entry |= APIC_TRIGGER_EDGE;
+        }
+        else if (iso_entry->flags & 0b0100)
+        {
+            // here for the code to be clean but just 0 really
+            redirection_entry |= APIC_TRIGGER_EDGE;
+        }
+        else // iso_entry->flags & 0b1000
+        {
+            redirection_entry |= APIC_TRIGGER_LEVEL;
+        }
+    }
+    ioapic_write_redirection_entry(ioapic, gsi - ioapic_entry->gsi_base, redirection_entry);
     unmap_ioapic((void*)ioapic);
 
     LOG(DEBUG, "Mapped GSI %d to ISR %d", gsi, isr_number);

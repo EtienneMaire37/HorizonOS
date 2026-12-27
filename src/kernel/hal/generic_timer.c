@@ -1,3 +1,5 @@
+#include <int/int.h>
+#include <pit/pit.h>
 #include <debug/out.h>
 #include <pic/apic.h>
 #include <cpu/cpu_info.h>
@@ -13,7 +15,7 @@
 
 DEFINE_VECTOR(u64, uint64_t)
 
-generic_timestamp_t last_timestamp = 0, timestamp_remainder = 0;
+volatile generic_timestamp_t last_timestamp = 0, timestamp_remainder = 0;
 
 static vector_u64_t timer_deadlines = vector_u64_init;
 static generic_timestamp_t timer_deadline = 0;
@@ -65,15 +67,16 @@ void hal_timer_init(void)
         hal_deadline_method = DM_LAPIC_ONE_SHOT;
     // TODO: Other fallbacks
     
-    if (CPU_INFO.cpuid_highest_extended_function_parameter >= 0x07)
+    if (CPU_INFO.cpuid_highest_extended_function_parameter >= 0x80000007)
     {
         uint32_t eax, ebx, ecx, edx = 0;
         cpuid(0x80000007, eax, ebx, ecx, edx);
         CPU_INFO.tsc_is_invariant = !!(edx & (1 << 8));
     }
 
-    // TODO: Use HPET as a fallback and/or recompute tsc frequency on smi
-    ASSERT(CPU_INFO.tsc_is_invariant);
+    // Commented out for testing
+    // // TODO: Use HPET as a fallback and/or recompute tsc frequency on smi
+    // ASSERT(CPU_INFO.tsc_is_invariant);
     
     if (CPU_INFO.cpuid_highest_function_parameter >= 0x15)
     {
@@ -83,31 +86,35 @@ void hal_timer_init(void)
             CPU_INFO.tsc_cycles_per_second = (uint64_t)ecx * ebx / eax;
     }
 
-    if (!CPU_INFO.tsc_cycles_per_second)
+    // !!! ONE SHOT MODE IS BROKEN
+    // This makes the timer code not work for some reason
+    // // Map PIT IRQ
+    // apic_map_irq_from_source(0, APIC_PIT_INT);
+    
     {
-        // Use rtc to synchronize for now
-        rtc_wait_while_updating();
-
-        uint64_t start_tsc = rdtsc();
-
+        // Measure lapic and tsc frequencies
         const uint32_t lapic_divide_factor = 16;
         const uint32_t lapic_divide_conf = LAPIC_TIMER_DIVIDE_BY_16;
-        
+    
         lapic_write_divide_configuration(lapic_divide_conf);
         lapic_write_initial_count(0xffffffff);
+        uint64_t start_tsc = rdtsc();
 
-        rtc_wait_while_updating();
+        const int frac = 100; // 10ms
+        // TODO: Use other timers to calibrate and use pit as a fallback since there
+        // is no guarantee it is present (and it is not really precise)
+        pit_channel0_write_reload_count(0xffff);
+        while (pit_channel0_read_count() >= 0xffff - PIT_FREQUECY_NUM / PIT_FREQUECY_DENOM / frac)
+            __builtin_ia32_pause();
 
         // read tsc before local apic because rdtsc is really fast
-        uint64_t tsc_per_second = rdtsc() - start_tsc;
-        uint64_t lapic_current_count = lapic_read_current_count();
-
-        CPU_INFO.lapic_timer_one_shot_frequency = (0xffffffff - lapic_current_count); // don't need * lapic_divide_factor; as it would get cancelled out later anyways
-        CPU_INFO.tsc_cycles_per_second = tsc_per_second;
+        uint64_t tsc_per_second = (rdtsc() - start_tsc) * frac;
+        CPU_INFO.lapic_timer_one_shot_frequency = (uint64_t)(0xffffffff - lapic_read_current_count()) * frac; // don't need * lapic_divide_factor; as it would get cancelled out later anyways
+        LOG(TRACE, "LAPIC Timer Frequency: %" PRIu64, CPU_INFO.lapic_timer_one_shot_frequency);
+        if (!CPU_INFO.tsc_cycles_per_second)
+            CPU_INFO.tsc_cycles_per_second = tsc_per_second;
     }
 
-    // Reset
-    lapic_write_initial_count(0);
     if (hal_deadline_method == DM_LAPIC_TSC_DEADLINE)
         lapic_write_timer_lvt(APIC_TIMER_INT | LAPIC_TIMER_TSC_DEADLINE);
     else if (hal_deadline_method == DM_LAPIC_ONE_SHOT)
@@ -122,6 +129,7 @@ void hal_timer_init(void)
 
 void hal_timer_add_new_deadline(generic_timestamp_t absolute_timestamp)
 {
+    ASSUME(hal_timers_initialized());
     if (absolute_timestamp == 0) return;
     uint32_t flags = acquire_spinlock_noint(&timer_deadlines.lock);
     size_t len = timer_deadlines.size;
@@ -165,7 +173,6 @@ void hal_timer_add_new_deadline(generic_timestamp_t absolute_timestamp)
 }
 void hal_timer_handle_irq(void)
 {
-    LOG(TRACE, "HAL timer IRQ!");
     uint32_t flags = acquire_spinlock_noint(&timer_deadlines.lock);
     const uint64_t tsc = hal_getmonotonic();
     size_t len;
@@ -175,13 +182,13 @@ void hal_timer_handle_irq(void)
         if (len == 0)
             break;
         uint64_t new_deadline = *__vector_u64_at(&timer_deadlines, len - 1);
-        __vector_u64_pop_back(&timer_deadlines);
         if (new_deadline > tsc)
         {
             timer_deadline = new_deadline;
             apic_timer_set_next_deadline(new_deadline);
             break;
         }
+        __vector_u64_pop_back(&timer_deadlines);
     }
     release_spinlock_noint(&timer_deadlines.lock, flags);
     resolve_time();

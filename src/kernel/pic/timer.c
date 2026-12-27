@@ -26,7 +26,8 @@ void apic_timer_set_next_deadline(generic_timestamp_t deadline)
             lapic_write_initial_count(1);
         else
         {
-            uint64_t offset = deadline - monotonic;
+            // Use a 128 bit type to fix overflow bugs
+            generic_timestamp_t offset = deadline - monotonic;
             uint64_t count = CPU_INFO.lapic_timer_one_shot_frequency * offset / hal_monotonic_getfrequency();
             if (count == 0) count = 1;
             lapic_write_initial_count(count);

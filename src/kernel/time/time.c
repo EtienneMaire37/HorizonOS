@@ -1,4 +1,4 @@
-#include "cpu/cpu_info.h"
+#include <cpu/cpu_info.h>
 #include <cpu/registers.h>
 #include <hal/generic_timer.h>
 #include <time.h>
@@ -46,9 +46,9 @@ void resolve_time(void)
 void ksleep(generic_timestamp_t time)
 {
     // * Should guarantee to wait AT LEAST time
-    uint64_t deadline = hal_getmonotonic() + time;
+    generic_timestamp_t deadline = hal_getmonotonic() + time;
     if (CPU_INFO.tpause_supported)
-        tpause(1, deadline);
+        tpause(1, (uint64_t)deadline);
     else
     {
         ASSUME(get_rflags() & (1 << 9));

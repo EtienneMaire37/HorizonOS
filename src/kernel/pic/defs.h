@@ -87,13 +87,15 @@ typedef struct __attribute__((packed)) io_apic_registers
     uint32_t IOWIN;
 } io_apic_registers_t;
 
-#define IOAPICID          0x00
-#define IOAPICVER         0x01
-#define IOAPICARB         0x02
+#define IOAPICID           0x00
+#define IOAPICVER          0x01
+#define IOAPICARB          0x02
 #define IOAPICREDTBL(n)   (0x10 + 2 * n)
 
-#define APIC_DELIVERY_FIXED (0b000ULL << 8)
+#define APIC_DELIVERY_FIXED         (0b000ULL << 8)
 #define APIC_DESTINATION_PHYSICAL   (0ULL << 11)
 #define APIC_POLARITY_ACTIVE_HIGH   (0ULL << 13)
+#define APIC_POLARITY_ACTIVE_LOW    (1ULL << 13)
 #define APIC_TRIGGER_EDGE           (0ULL << 15)
+#define APIC_TRIGGER_LEVEL          (1ULL << 15)
 #define APIC_MASK_ENABLED           (0ULL << 16)

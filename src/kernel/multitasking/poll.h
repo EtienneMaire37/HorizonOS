@@ -6,10 +6,10 @@
 
 typedef struct
 {
-    pid_t pid;
-    struct pollfd* fds;
-    nfds_t nfds;
     generic_timestamp_t deadline;
+    struct pollfd* fds;
+    pid_t pid;
+    nfds_t nfds;
 } poll_context;
 
 DEFINE_LL_INCL(poll_context)

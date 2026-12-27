@@ -14,11 +14,6 @@ uint8_t ps2_device_2_type = PS2_DEVICE_UNKNOWN;
 
 bool ps2_device_1_interrupt = true, ps2_device_2_interrupt = true;
 
-/*
- * Check bit 1 (value = 2, the "8042" flag) in the "IA PC Boot Architecture Flags" field at offset 109 in the Fixed ACPI Description Table (FADT).
- * If this bit is clear, then there is no PS/2 Controller to configure.
- * Otherwise, if the bit is set, or the system doesn't support ACPI (no ACPI tables and no FADT) then there is a PS/2 Controller.
- */
 bool ps2_controller_connected = true;
 bool ps2_device_1_connected, ps2_device_2_connected;
 uint8_t ps2_data_buffer[PS2_READ_BUFFER_SIZE];

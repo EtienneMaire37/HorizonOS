@@ -18,13 +18,14 @@
 void handle_apic_irq(interrupt_registers_t* registers)
 {
     bool sigint = false;
+    // LOG(TRACE, "IRQ %d", (int)registers->interrupt_number);
     switch (registers->interrupt_number)
     {
     case GENERIC_TIMER_INT:
     {
         hal_timer_handle_irq();
 
-        const uint64_t monotonic = hal_getmonotonic();
+        const generic_timestamp_t monotonic = hal_getmonotonic();
 
         uint32_t flags = acquire_spinlock_noint(&poll_queue.lock);
         // TODO: Sort the list for better performance
@@ -55,14 +56,11 @@ void handle_apic_irq(interrupt_registers_t* registers)
     }
 
     case APIC_PS2_1_INT:
-        handle_ps2_irq(&sigint);
-        break;
-
     case APIC_PS2_2_INT:
         handle_ps2_irq(&sigint);
         break;
 
-    default:    // * Spurious interrupt
+    default:    // * Either a spurious interrupt or an interrupt for a hal device we don't use
         return;
     }
 
