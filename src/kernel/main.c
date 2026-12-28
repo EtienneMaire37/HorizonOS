@@ -68,6 +68,8 @@ void _start(void)
 
     disable_interrupts();
 
+    ASSERT(hhdm_request.response);
+
     PHYS_MAP_BASE = hhdm_request.response->offset;
 
     per_cpu_data_t boot_cpu_data = { .self = &boot_cpu_data, .cpu_info = CPU_INFO_INIT };

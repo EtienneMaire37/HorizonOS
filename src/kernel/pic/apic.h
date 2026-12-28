@@ -26,6 +26,7 @@ extern volatile local_apic_registers_t* lapic;
 #define LAPIC_TIMER_MASKED          0x10000
 
 void apic_map_irq_from_source(int irq_number, int isr_number);
+void apic_mask_irq_from_source(int irq_number);
 
 void lapic_init(void);
 uint32_t lapic_get_cpu_id(void);

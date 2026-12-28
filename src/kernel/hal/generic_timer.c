@@ -61,9 +61,17 @@ void hal_timer_init(void)
     }
     
     if (CPU_INFO.lapic_timer_tsc_deadline_mode_support)
+    {
         hal_deadline_method = DM_LAPIC_TSC_DEADLINE;
+        printf("HAL using the LAPIC timer in TSC-deadline mode\n");
+        LOG(DEBUG, "HAL using the LAPIC timer in TSC-deadline mode");
+    }
     else
+    {
         hal_deadline_method = DM_LAPIC_ONE_SHOT;
+        printf("HAL using the LAPIC timer in one-shot mode\n");
+        LOG(DEBUG, "HAL using the LAPIC timer in one-shot mode");
+    }
     // TODO: Other fallbacks
     
     if (CPU_INFO.cpuid_highest_extended_function_parameter >= 0x80000007)
@@ -73,8 +81,8 @@ void hal_timer_init(void)
         CPU_INFO.tsc_is_invariant = !!(edx & (1 << 8));
     }
 
-    // TODO: Use HPET as a fallback and/or recompute tsc frequency on smi
-    ASSERT(CPU_INFO.tsc_is_invariant);
+    // // TODO: Use HPET as a fallback and/or recompute tsc frequency on smi
+    // ASSERT(CPU_INFO.tsc_is_invariant);
     
     if (CPU_INFO.cpuid_highest_function_parameter >= 0x15)
     {
@@ -106,8 +114,12 @@ void hal_timer_init(void)
         pit_channel0_write_reload_count(0xffff);
         while (pit_channel0_read_count() >= 0xffff - PIT_FREQUECY_NUM / PIT_FREQUECY_DENOM / frac)
             __builtin_ia32_pause();
-        pit_channel0_write_reload_count(0x0000);
+        apic_mask_irq_from_source(0);
 
+        // * "The RDTSCP instruction is not a serializing instruction, but it does
+        // * wait until all previous instructions have executed and all previous
+        // * loads are globally visible." -> Intel Manual Vol. 2B 4-561
+        
         // read tsc before local apic because rdtsc is really fast
         uint64_t end_tsc = rdtscp(NULL);
         lfence();

@@ -99,3 +99,5 @@ typedef struct __attribute__((packed)) io_apic_registers
 #define APIC_TRIGGER_EDGE           (0ULL << 15)
 #define APIC_TRIGGER_LEVEL          (1ULL << 15)
 #define APIC_MASK_ENABLED           (0ULL << 16)
+#define APIC_MASK_DISABLED          (1ULL << 16)
+#define APIC_MASK_MASK              (1ULL << 16)

@@ -30,14 +30,17 @@ typedef uint64_t virtual_address_t;
 
 static inline void __attribute__((noreturn)) _halt()
 {
+    // memory we are sure won't be written to
+    uint8_t dont[2 * CPU_INFO.largest_monitor_line_size];
     while (true)
     {
         disable_interrupts();
-        // TODO: monitor/mwait
         if (CPU_INFO.monitor_mwait)
         {
-            uint8_t dont[CPU_INFO.largest_monitor_line_size];
-            monitor(&dont, 0, 0);
+            // aligned address that fits the whole line size
+            uintptr_t unaligned_address = (uintptr_t)dont + CPU_INFO.largest_monitor_line_size;
+            void* monitor_address = (void*)(unaligned_address - (unaligned_address % CPU_INFO.largest_monitor_line_size));
+            monitor(monitor_address, 0, 0);
             mwait((((CPU_INFO.deepest_ps_c_state - 1) & 0b1111) << 4) | ((CPU_INFO.mwait_c_sub_states[CPU_INFO.deepest_ps_c_state] - 1) & 0b1111), 0);
         }
         else

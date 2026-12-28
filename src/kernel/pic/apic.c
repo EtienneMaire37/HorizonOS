@@ -234,7 +234,7 @@ void apic_map_irq_from_source(int irq_number, int isr_number)
     struct madt_ioapic_interrupt_source_override_entry* iso_entry = (struct madt_ioapic_interrupt_source_override_entry*)irq_source_entry;
     uint32_t gsi = iso_entry ? iso_entry->gsi : (uint32_t)irq_number;
 
-    LOG(DEBUG, "GSI for IRQ source %d is %u", irq_number, gsi);
+    LOG(TRACE, "GSI for IRQ source %d is %u", irq_number, gsi);
 
     struct madt_ioapic_entry* ioapic_entry = (struct madt_ioapic_entry*)find_entry_in_madt(lambda(bool, (struct madt_entry_header* header)
     {
@@ -261,7 +261,7 @@ void apic_map_irq_from_source(int irq_number, int isr_number)
     uint32_t lapic_id = lapic_get_cpu_id();
     // ! Horrible way to do things
     // TODO: Use logical destination mode
-    ASSUME(lapic_id == (lapic_id & 0xff));
+    ASSERT(lapic_id == (lapic_id & 0xff));
     volatile io_apic_registers_t* ioapic = map_ioapic_in_current_vas(ioapic_entry->ioapic_address);
     uint64_t redirection_entry = (
         isr_number |
@@ -311,4 +311,58 @@ void apic_map_irq_from_source(int irq_number, int isr_number)
 
     LOG(DEBUG, "Mapped GSI %d to ISR %#x", gsi, isr_number);
     printf("Mapped interrupt source %d (gsi %d) to isr %#x\n", irq_number, gsi, isr_number);
+}
+void apic_mask_irq_from_source(int irq_number)
+{
+    ASSERT(madt);
+
+    LOG(DEBUG, "Masking IRQ %d", irq_number);
+
+    struct madt_entry_header* irq_source_entry = find_entry_in_madt(lambda(bool, (struct madt_entry_header* header)
+    {
+        if (header->entry_type == 2)    // * I/O APIC Interrupt Source Override
+        {
+            struct madt_ioapic_interrupt_source_override_entry* entry = (struct madt_ioapic_interrupt_source_override_entry*)header;
+            if (entry->irq_source == irq_number)
+                return true;
+        }
+        return false;
+    }
+    ));
+
+    struct madt_ioapic_interrupt_source_override_entry* iso_entry = (struct madt_ioapic_interrupt_source_override_entry*)irq_source_entry;
+    uint32_t gsi = iso_entry ? iso_entry->gsi : (uint32_t)irq_number;
+
+    LOG(TRACE, "GSI for IRQ source %d is %u", irq_number, gsi);
+
+    struct madt_ioapic_entry* ioapic_entry = (struct madt_ioapic_entry*)find_entry_in_madt(lambda(bool, (struct madt_entry_header* header)
+    {
+        if (header->entry_type == 1)    // * I/O APIC
+        {
+            struct madt_ioapic_entry* entry = (struct madt_ioapic_entry*)header;
+            if (entry->gsi_base > gsi)
+                return false;
+            volatile io_apic_registers_t* ioapic = map_ioapic_in_current_vas(entry->ioapic_address);
+            uint32_t max_gsi = ioapic_get_max_redirection_entry(ioapic) + entry->gsi_base;
+            unmap_ioapic((void*)ioapic);
+            if (gsi <= max_gsi)
+                return true;
+        }
+        return false;
+    }));
+
+    if (!ioapic_entry)
+    {
+        LOG(ERROR, "No I/O APIC can handle GSI %d", gsi);
+        return;
+    }
+
+    volatile io_apic_registers_t* ioapic = map_ioapic_in_current_vas(ioapic_entry->ioapic_address);
+    ioapic_write_redirection_entry(ioapic, gsi - ioapic_entry->gsi_base, (
+        (ioapic_read_redirection_entry(ioapic, gsi - ioapic_entry->gsi_base) & ~APIC_MASK_MASK) |
+        APIC_MASK_DISABLED));
+    unmap_ioapic((void*)ioapic);
+
+    LOG(DEBUG, "Masked GSI %d", gsi);
+    printf("Masked interrupt source %d (gsi %d)\n", irq_number, gsi);
 }
