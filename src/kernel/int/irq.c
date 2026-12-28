@@ -1,3 +1,4 @@
+#include "int/int.h"
 #include <hal/generic_timer.h>
 #include <multitasking/thread.h>
 #include <multitasking/thread_map.h>
@@ -18,6 +19,7 @@ void handle_apic_irq(interrupt_registers_t* registers)
 {
     bool sigint = false;
     // LOG(TRACE, "IRQ %d", (int)registers->interrupt_number);
+    // printf("IRQ %#x\n", (int)registers->interrupt_number);
     switch (registers->interrupt_number)
     {
     case GENERIC_TIMER_INT:
@@ -59,8 +61,12 @@ void handle_apic_irq(interrupt_registers_t* registers)
         handle_ps2_irq(&sigint);
         break;
 
-    default:    // * Either a spurious interrupt or an interrupt for a hal device we don't use
+    case APIC_SPURIOUS_INT:
+        LOG(TRACE, "APIC Spurious interrupt");
         return;
+
+    default:
+        break;
     }
 
     lapic_send_eoi();

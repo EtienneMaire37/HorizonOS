@@ -22,7 +22,7 @@ void interrupt_handler(interrupt_registers_t* registers)
     // (if "enough" stack space is left for the kernel, for some measure of "enough").
     // This way, interrupts are enabled most of the time."
     // -> nullplan
-    if (registers->interrupt_number >= 32) // Exception
+    if (registers->interrupt_number >= 32) // Enable interrupts if the interrupt is not an exception
         enable_interrupts();
     
     if (registers->interrupt_number == NON_MASKABLE_INTERRUPT)

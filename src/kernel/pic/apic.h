@@ -25,8 +25,6 @@ extern volatile local_apic_registers_t* lapic;
 #define LAPIC_TIMER_UNMASKED        0x00000
 #define LAPIC_TIMER_MASKED          0x10000
 
-#define TSC_DEADLINE_DISARMED       0
-
 void apic_map_irq_from_source(int irq_number, int isr_number);
 
 void lapic_init(void);
@@ -34,7 +32,8 @@ uint32_t lapic_get_cpu_id(void);
 void lapic_send_eoi(void);
 void lapic_set_spurious_interrupt_number(uint8_t int_num);
 void lapic_enable(void);
-void lapic_set_tpr(uint8_t p);
+void lapic_write_tpr(uint8_t p);
+uint32_t lapic_read_ppr(void);
 void lapic_write_timer_lvt(uint32_t lvt);
 void lapic_write_divide_configuration(uint32_t conf);
 void lapic_write_initial_count(uint32_t count);

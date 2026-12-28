@@ -78,13 +78,17 @@ void lapic_disable(void)
     else        wrmsr(IA32_X2APIC_SIVR_MSR, rdmsr(IA32_X2APIC_SIVR_MSR) & ~0x100);
 }
 
-void lapic_set_tpr(uint8_t p)
+void lapic_write_tpr(uint8_t p)
 {
     uint32_t val = lapic ? lapic->task_priority_register : rdmsr(IA32_X2APIC_TPR_MSR);
     val &= 0xffffff00;
     val |= p;
     if (lapic)  lapic->task_priority_register = val;
     else        wrmsr(IA32_X2APIC_TPR_MSR, val);
+}
+uint32_t lapic_read_ppr(void)
+{
+    return lapic ? lapic->process_priority_register : rdmsr(IA32_X2APIC_PPR_MSR);
 }
 
 void lapic_write_timer_lvt(uint32_t lvt)
@@ -137,8 +141,12 @@ uint64_t ioapic_read_redirection_entry(volatile io_apic_registers_t* ioapic, uin
         return 0;
     }
 
-    uint32_t low = ioapic_read_register(ioapic, IOAPICREDTBL(entry));
-    uint32_t high = ioapic_read_register(ioapic, IOAPICREDTBL(entry) + 1);
+    uint32_t flags = acquire_spinlock_noint(&ioapic_lock);
+    ioapic->IOREGSEL = IOAPICREDTBL(entry);
+    uint32_t low = ioapic->IOWIN;
+    ioapic->IOREGSEL = IOAPICREDTBL(entry) + 1;
+    uint32_t high = ioapic->IOWIN;
+    release_spinlock_noint(&ioapic_lock, flags);
 
     return ((uint64_t)high << 32) | low;
 }
@@ -151,8 +159,12 @@ void ioapic_write_redirection_entry(volatile io_apic_registers_t* ioapic, uint32
         return;
     }
 
-    ioapic_write_register(ioapic, IOAPICREDTBL(entry), value & 0xffffffff);
-    ioapic_write_register(ioapic, IOAPICREDTBL(entry) + 1, value >> 32);
+    uint32_t flags = acquire_spinlock_noint(&ioapic_lock);
+    ioapic->IOREGSEL = IOAPICREDTBL(entry);
+    ioapic->IOWIN = value & 0xffffffff;
+    ioapic->IOREGSEL = IOAPICREDTBL(entry) + 1;
+    ioapic->IOWIN = value >> 32;
+    release_spinlock_noint(&ioapic_lock, flags);
 }
 
 void* map_ioapic_in_current_vas(uint64_t paddr)
@@ -204,7 +216,7 @@ void apic_map_irq_from_source(int irq_number, int isr_number)
 {
     ASSERT(madt);
 
-    LOG(DEBUG, "Mapping IRQ %d to ISR %d", irq_number, isr_number);
+    LOG(DEBUG, "Mapping IRQ %d to ISR %#x", irq_number, isr_number);
     ASSERT(isr_number >= 0x30 && isr_number <= 0xFE);
 
     struct madt_entry_header* irq_source_entry = find_entry_in_madt(lambda(bool, (struct madt_entry_header* header)
@@ -297,5 +309,6 @@ void apic_map_irq_from_source(int irq_number, int isr_number)
     ioapic_write_redirection_entry(ioapic, gsi - ioapic_entry->gsi_base, redirection_entry);
     unmap_ioapic((void*)ioapic);
 
-    LOG(DEBUG, "Mapped GSI %d to ISR %d", gsi, isr_number);
+    LOG(DEBUG, "Mapped GSI %d to ISR %#x", gsi, isr_number);
+    printf("Mapped interrupt source %d (gsi %d) to isr %#x\n", irq_number, gsi, isr_number);
 }

@@ -517,9 +517,9 @@ void _start(void)
     printf("Enabling the APIC...");
     fflush(stdout);
 
-    lapic_set_spurious_interrupt_number(0xff);
+    lapic_set_spurious_interrupt_number(APIC_SPURIOUS_INT);
     lapic_enable();
-    lapic_set_tpr(0);
+    lapic_write_tpr(0);
 
     printf(" | Done\n");
     LOG(INFO, "APIC enabled");
@@ -545,8 +545,7 @@ void _start(void)
     }
 
     LOG(INFO, "Calibrating timers and the TSC");
-    printf("Calibrating timers and the TSC");
-    fflush(stdout);
+    printf("Calibrating timers and the TSC...\n");
 
     hal_timer_init();
     rtc_get_time();
@@ -564,7 +563,7 @@ void _start(void)
         LOG(WARNING, "TPAUSE not supported");
 
     LOG(INFO, "Set up the APIC timer and TSC");
-    printf(" | Done\n");
+    printf("Done.\n");
 
     ASSERT(!(get_rflags() & (1 << 9)));
 

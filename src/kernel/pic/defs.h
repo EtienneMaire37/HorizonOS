@@ -41,7 +41,7 @@ typedef struct __attribute__((packed, aligned(4096))) local_apic_registers
     uint8_t reserved3[apic_reg_next_offset()];
     uint32_t arbitration_priority_register;
     uint8_t reserved4[apic_reg_next_offset()];
-    uint32_t processor_priority_register;
+    uint32_t process_priority_register;
     uint8_t reserved5[apic_reg_next_offset()];
     uint32_t end_of_interrupt_register;
     uint8_t reserved6[apic_reg_next_offset()];

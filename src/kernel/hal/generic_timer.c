@@ -73,9 +73,8 @@ void hal_timer_init(void)
         CPU_INFO.tsc_is_invariant = !!(edx & (1 << 8));
     }
 
-    // Commented out for testing
-    // // TODO: Use HPET as a fallback and/or recompute tsc frequency on smi
-    // ASSERT(CPU_INFO.tsc_is_invariant);
+    // TODO: Use HPET as a fallback and/or recompute tsc frequency on smi
+    ASSERT(CPU_INFO.tsc_is_invariant);
     
     if (CPU_INFO.cpuid_highest_function_parameter >= 0x15)
     {
@@ -85,10 +84,8 @@ void hal_timer_init(void)
             CPU_INFO.tsc_cycles_per_second = (uint64_t)ecx * ebx / eax;
     }
 
-    // Doesn't work for some reason...
-    // Same thing with one shot mode
-    // // Map PIT IRQ
-    // apic_map_irq_from_source(0, APIC_PIT_INT);
+    // Map PIT IRQ
+    apic_map_irq_from_source(0, APIC_PIT_INT);
     
     {
         // Measure lapic and tsc frequencies
@@ -109,6 +106,7 @@ void hal_timer_init(void)
         pit_channel0_write_reload_count(0xffff);
         while (pit_channel0_read_count() >= 0xffff - PIT_FREQUECY_NUM / PIT_FREQUECY_DENOM / frac)
             __builtin_ia32_pause();
+        pit_channel0_write_reload_count(0x0000);
 
         // read tsc before local apic because rdtsc is really fast
         uint64_t end_tsc = rdtscp(NULL);
@@ -207,14 +205,19 @@ void ___hal_timer_set_next_deadline(generic_timestamp_t deadline)
         wrmsr(IA32_TSC_DEADLINE_MSR, deadline);
     else if (hal_deadline_method == DM_LAPIC_ONE_SHOT)
     {
-        generic_timestamp_t monotonic = hal_getmonotonic();
-        // Use a 128 bit type to fix overflow bugs
-        generic_timestamp_t offset = deadline - monotonic;
-        uint64_t count = monotonic >= deadline ? 1 : CPU_INFO.lapic_timer_one_shot_frequency * offset / hal_monotonic_getfrequency();
-        if (count == 0) count = 1;
-        // if (count == 1)
-        //     printf("hal, sending interrupt immediately\n");
-        lapic_write_initial_count(count);
+        if (deadline == 0)
+            lapic_write_initial_count(0);
+        else
+        {
+            generic_timestamp_t monotonic = hal_getmonotonic();
+            // Use a 128 bit type to fix overflow bugs
+            generic_timestamp_t offset = deadline - monotonic;
+            uint64_t count = monotonic >= deadline ? 1 : CPU_INFO.lapic_timer_one_shot_frequency * offset / hal_monotonic_getfrequency();
+            if (count == 0) count = 1;
+            // if (count == 1)
+            //     printf("hal, sending interrupt immediately\n");
+            lapic_write_initial_count(count);
+        }
     }
     else
         abort();
