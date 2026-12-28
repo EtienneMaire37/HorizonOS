@@ -31,7 +31,7 @@ typedef uint64_t virtual_address_t;
 static inline void __attribute__((noreturn)) _halt()
 {
     // memory we are sure won't be written to
-    uint8_t dont[2 * CPU_INFO.largest_monitor_line_size];
+    uint8_t dont[CPU_INFO.monitor_mwait ? 2 * CPU_INFO.largest_monitor_line_size : 8];
     while (true)
     {
         disable_interrupts();
