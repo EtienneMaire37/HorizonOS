@@ -51,6 +51,10 @@ override LINUX_HEADERS_STAMP := ${MAKE_DIR}/linux-headers/.built
 
 QEMU_FLAGS := -accel kvm -cpu host -debugcon file:debug/latest.log -m 1024 -drive file=horizonos.iso,index=0,media=disk,format=raw -smp 8
 
+# on my void machine, but on debian the path is /usr/share/ovmf/OVMF.fd
+# TODO: Try several paths
+OVMF_ROM := /usr/share/OVMF/x64/OVMF.fd
+
 .PHONY: all run bios-run uefi-run debug bios-debug uefi-debug clean-userspace clean-kernel clean distclean
 
 all: horizonos.iso
@@ -112,11 +116,11 @@ debug: 	bios-debug
 
 uefi-run:	horizonos.iso
 	mkdir debug -p
-	qemu-system-x86_64 $(QEMU_FLAGS) -bios /usr/share/ovmf/OVMF.fd
+	qemu-system-x86_64 $(QEMU_FLAGS) -bios $(OVMF_ROM)
 
 uefi-debug: horizonos.iso
 	mkdir debug -p
-	qemu-system-x86_64 $(QEMU_FLAGS) -bios /usr/share/ovmf/OVMF.fd -s -S &
+	qemu-system-x86_64 $(QEMU_FLAGS) -bios $(OVMF_ROM) -s -S &
 	gdb -x gdb-config.txt
 
 bios-run:	horizonos.iso
