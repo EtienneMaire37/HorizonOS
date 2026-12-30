@@ -13,5 +13,3 @@ typedef struct
 } poll_context;
 
 DEFINE_LL_INCL(poll_context)
-
-extern poll_context_ll_t poll_queue;

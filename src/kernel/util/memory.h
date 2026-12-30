@@ -3,7 +3,6 @@
 #include <stddef.h>
 #include <ctype.h>
 #include <debug/out.h>
-#include <multitasking/multitasking.h>
 
 static inline uintptr_t read_ptr_at(void* val)
 {

@@ -43,6 +43,9 @@ typedef struct __attribute__((packed))
     bool fsgsbase;
     // hal
     bool hal_timers_initialized;
+    // multitasking
+    bool preemt_queued;
+    int preemt_disable_depth;
 } cpuid_info_t;
 
 // _Static_assert(sizeof(cpuid_info_t) == 0, "");
@@ -56,7 +59,8 @@ typedef struct __attribute__((packed))
                       .smallest_monitor_line_size = 0, .largest_monitor_line_size = 0, \
                       .mwait_c_sub_states[0] = 0, .mwait_c_sub_states[1] = 0, .mwait_c_sub_states[2] = 0, .mwait_c_sub_states[3] = 0, .mwait_c_sub_states[4] = 0, .mwait_c_sub_states[5] = 0, .mwait_c_sub_states[6] = 0, .mwait_c_sub_states[7] = 0, \
                       .deepest_ps_c_state = 0, \
-                      .hal_timers_initialized = false })
+                      .hal_timers_initialized = false, \
+                      .preemt_queued = false, .preemt_disable_depth = 0 })
 
 #define CPU_INFO (get_cpu_struct()->cpu_info)
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <multitasking/preempt.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <cpu/registers.h>
@@ -15,13 +16,14 @@ typedef struct
     atomic_flag flag;
 } spinlock_t;
 
-
 #define SPINLOCK_INIT           ((spinlock_t){ ATOMIC_FLAG_INIT })
 #define SPINLOCK_NOINT_INIT     ((spinlock_noint_t){ ATOMIC_FLAG_INIT })
 
 static inline __attribute__((always_inline)) bool try_acquire_flag(atomic_flag* flag)
 {
-	return atomic_flag_test_and_set_explicit(flag, memory_order_acquire);
+	bool ret = atomic_flag_test_and_set_explicit(flag, memory_order_acquire);
+	if (!ret) disable_preemption();
+	return ret;
 }
 static inline __attribute__((always_inline)) bool try_acquire_spinlock(spinlock_t* spinlock)
 {
@@ -40,6 +42,7 @@ static inline __attribute__((always_inline)) void acquire_spinlock(spinlock_t* s
 static inline __attribute__((always_inline)) void release_spinlock(spinlock_t* spinlock)
 {
 	atomic_flag_clear_explicit(&spinlock->flag, memory_order_release);
+	enable_preemption();
 }
 
 static inline bool try_acquire_spinlock_noint(spinlock_noint_t* spinlock, uint32_t* flags)
@@ -78,4 +81,5 @@ static inline void release_spinlock_noint(spinlock_noint_t* spinlock, uint32_t e
 {
 	atomic_flag_clear_explicit(&spinlock->flag, memory_order_release);
 	set_rflags_if(eflags);
+	enable_preemption();
 }

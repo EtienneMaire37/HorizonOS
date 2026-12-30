@@ -16,10 +16,14 @@
 #include <multitasking/scheduler.h>
 #include <multitasking/addresses.h>
 
+bool multitasking = false;
+
 thread_ref_t current_thread = { NULL };
 
 // queues
-thread_queue_t runnable_threads_queue = { 0, 0, NULL };
+thread_queue_t runnable_threads_queue = { 0, 0, NULL },
+               dead_threads_queue     = { 0, 0, NULL };
+poll_context_ll_t poll_queue = poll_context_ll_init;
 
 void context_switch(thread_t* old_tcb, thread_t* next_tcb)
 {
@@ -74,9 +78,9 @@ void context_switch_and_switch_task_end(thread_t* prev, thread_t* next)
 
 void switch_task(void)
 {
-    if (preemt_disable_depth)
+    if (CPU_INFO.preemt_disable_depth)
     {
-        preemt_queued = true;
+        CPU_INFO.preemt_queued = true;
         return;
     }
     // Interrupts NEED to be enabled for idle time to work properly
@@ -124,6 +128,7 @@ void multitasking_init(void)
 }
 void multitasking_start(void)
 {
+    __atomic_store_n(&multitasking, true, __ATOMIC_SEQ_CST);
     switch_task();
     __builtin_unreachable();
 }

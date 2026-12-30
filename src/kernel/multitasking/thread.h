@@ -56,6 +56,7 @@ typedef struct thread
     // system call related stuff
     open_file_descriptor_vector_t open_file_table;
     int poll_ret;
+    int return_code;
 
     // refcount
     int refcount;
@@ -96,3 +97,4 @@ void thread_sleep_until(generic_timestamp_t deadline);
 int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
                        generic_timestamp_t deadline,
                        const sigset_t* sigmask);
+void thread_kill(thread_ref_t thread, int code);

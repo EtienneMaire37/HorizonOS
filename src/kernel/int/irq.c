@@ -1,4 +1,4 @@
-#include "int/int.h"
+#include <int/int.h>
 #include <hal/generic_timer.h>
 #include <multitasking/thread.h>
 #include <multitasking/thread_map.h>
@@ -36,7 +36,7 @@ void handle_apic_irq(interrupt_registers_t* registers)
         {
             poll_context_ll_item_t* cur = it;
             it = it->next;
-            if (cur->data.deadline <= monotonic)
+            if (cur->data.deadline <= monotonic && cur->data.deadline != TIMESTAMP_INFINITE)
             {
                 *last = cur->next;
                 free(cur->data.fds);

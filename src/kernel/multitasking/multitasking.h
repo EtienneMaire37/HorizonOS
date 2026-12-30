@@ -1,12 +1,16 @@
 #pragma once
 
+#include <multitasking/poll.h>
 #include <multitasking/queue.h>
 #include <multitasking/thread.h>
+
+extern bool multitasking;
 
 extern thread_ref_t current_thread;
 
 // queues
-extern thread_queue_t runnable_threads_queue;
+extern thread_queue_t runnable_threads_queue, dead_threads_queue;
+extern poll_context_ll_t poll_queue;
 
 void multitasking_init(void);
 void multitasking_start(void);

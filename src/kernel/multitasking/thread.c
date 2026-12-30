@@ -1,3 +1,4 @@
+#include <cpu/cpu_info.h>
 #include <hal/generic_timer.h>
 #include <time/time.h>
 #include <cpu/tsc.h>
@@ -251,7 +252,18 @@ int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
 
     release_spinlock_noint(&poll_queue.lock, flags);
 
+    ASSUME(CPU_INFO.preemt_disable_depth == 0);
     switch_task();
 
     return current_thread.ptr->poll_ret;
+}
+
+void thread_kill(thread_ref_t thread, int code)
+{
+    ASSUME(thread.ptr);
+    uint32_t flags = acquire_spinlock_noint(&thread.ptr->lock);
+    thread.ptr->return_code = code;
+    bool ign = __move_thread(thread, &dead_threads_queue, TS_DEAD);
+    release_spinlock_noint(&thread.ptr->lock, flags);
+    if (current_thread.ptr == thread.ptr) switch_task();
 }
