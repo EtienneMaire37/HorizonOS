@@ -45,7 +45,10 @@ void handle_apic_irq(interrupt_registers_t* registers)
                 if (thread.ptr)
                 {
                     // LOG(TRACE, "Moving thread \"%s\" back to the runnable queue", thread.ptr->name);
-                    bool ign = move_thread(thread, &runnable_threads_queue, TS_RUNNABLE);
+                    uint32_t flags = acquire_spinlock_noint(&thread.ptr->lock);
+                    if (thread.ptr->state == TS_BLOCKED) thread.ptr->state = TS_RUNNABLE; // Do this so move_thread doesn't try to remove it from the polling queue a second time
+                    bool ign = __move_thread(thread, &runnable_threads_queue, TS_RUNNABLE);
+                    release_spinlock_noint(&thread.ptr->lock, flags);
                     thread_delete_ref(&thread);
                 }
             }

@@ -55,12 +55,13 @@ bool is_thread_state_transition_allowed(thread_state_t from, thread_state_t to)
 
 bool __move_thread(thread_ref_t ref, thread_queue_t* tq, thread_state_t state)
 {
-    // TODO: ASAP: Take into account polling when moving a thread
     thread_t* thread = ref.ptr;
     ASSUME(thread);
     if (!is_thread_state_transition_allowed(thread->state, state))
         return false;
     thread_state_t old_state = thread->state;
+    if (thread->state == TS_BLOCKED)
+        poll_queue_remove_by_pid(thread->pid);
     thread->state = state;
     if (thread->queue)
         thread_queue_remove_pid(thread->queue, thread->pid);
@@ -226,10 +227,8 @@ uint64_t thread_read_at_address_8b(thread_t* thread, uint64_t address)
 void thread_sleep_until(generic_timestamp_t deadline)
 {
     ASSUME(deadline != TIMESTAMP_INFINITE);
-    do
-    {
+    while (deadline > hal_getmonotonic())
         thread_ppoll_until(NULL, 0, deadline, NULL);
-    } while (deadline > hal_getmonotonic());
 }
 
 int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,

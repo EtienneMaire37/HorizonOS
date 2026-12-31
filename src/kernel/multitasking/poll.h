@@ -13,3 +13,5 @@ typedef struct
 } poll_context;
 
 DEFINE_LL_INCL(poll_context)
+
+void poll_queue_remove_by_pid(pid_t pid);
