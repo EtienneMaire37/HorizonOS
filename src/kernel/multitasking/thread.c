@@ -10,6 +10,7 @@
 #include <multicore/spinlock.h>
 #include <multitasking/thread.h>
 #include <multitasking/poll.h>
+#include <multitasking/thread_map.h>
 #include <fpu/fpu.h>
 #include <string.h>
 #include <stdlib.h>
@@ -57,6 +58,7 @@ bool __move_thread(thread_ref_t ref, thread_queue_t* tq, thread_state_t state)
     ASSUME(thread);
     if (!is_thread_state_transition_allowed(thread->state, state))
         return false;
+    thread_state_t old_state = thread->state;
     thread->state = state;
     if (thread->queue)
         thread_queue_remove_pid(thread->queue, thread->pid);
@@ -258,7 +260,7 @@ int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
     return current_thread.ptr->poll_ret;
 }
 
-void thread_kill(thread_ref_t thread, int code)
+void __thread_kill(thread_ref_t thread, int code)
 {
     ASSUME(thread.ptr);
     uint32_t flags = acquire_spinlock_noint(&thread.ptr->lock);
@@ -267,3 +269,143 @@ void thread_kill(thread_ref_t thread, int code)
     release_spinlock_noint(&thread.ptr->lock, flags);
     if (current_thread.ptr == thread.ptr) switch_task();
 }
+
+void thread_send_signal(thread_ref_t thread, int sig)
+{
+    ASSUME(thread.ptr);
+    if (sig >= NUM_SIGNALS || sig < 0) return;
+    if (sig >= SIGRTMIN && sig < SIGRTMAX) FATAL("Real time signals are not implemented");
+    // TODO: Add a flag if thread is being waited on
+    uint32_t flags = acquire_spinlock_noint(&thread.ptr->lock);
+    switch ((uintptr_t)thread.ptr->signal_actions[sig].sa_handler)
+    {
+    case (uintptr_t)SIG_DFL:
+    {
+        enum { Term, Ign, Core, Stop, Cont } default_action;
+        switch (sig)
+        {
+        // From the linux manpages (in order)
+        case SIGALRM:
+        // case SIGEMT:
+        case SIGHUP:
+        case SIGINT:
+        case SIGIO:
+        case SIGKILL:
+        // case SIGLOST:
+        case SIGPIPE:
+        // case SIGPOLL:
+        case SIGPROF:
+        case SIGPWR:
+        case SIGSTKFLT:
+        case SIGTERM:
+        case SIGUSR1:
+        case SIGUSR2:
+        case SIGVTALRM:
+            default_action = Term;
+            break;
+        default:
+            default_action = Ign;
+            break;
+        case SIGABRT:
+        case SIGBUS:
+        case SIGFPE:
+        case SIGILL:
+        // case SIGIOT:
+        case SIGQUIT:
+        case SIGSEGV:
+        case SIGSYS:
+        case SIGTRAP:
+        // case SIGUNUSED:
+        case SIGXCPU:
+        case SIGXFSZ:
+            default_action = Core;
+            break;
+        case SIGSTOP:
+        case SIGTSTP:
+        case SIGTTIN:
+        case SIGTTOU:
+            default_action = Stop;
+            break;
+        case SIGCONT:
+            default_action = Cont;
+            break;
+        }
+        switch (default_action)
+        {
+        case Term:
+            __thread_kill(thread, sig & 0x7f);
+            goto notify_parent;
+        case Ign:
+            break;
+        case Core:
+            // TODO: Actual core dump
+            __thread_kill(thread, sig & 0x7f);
+            goto notify_parent;
+        case Stop:
+            ;
+            bool ignore_stop = __move_thread(thread, &stopped_threads_queue, TS_STOPPED);
+            goto notify_parent;
+        case Cont:
+            ;
+            bool ignore_cont = __move_thread(thread, &stopped_threads_queue, TS_RUNNABLE);
+            goto notify_parent;
+        }
+        break;
+    notify_parent:
+        ;
+        thread_ref_t parent = get_thread(thread.ptr->ppid);
+        if (parent.ptr)
+        {
+            uint32_t flags = acquire_spinlock_noint(&parent.ptr->lock);
+            if ((parent.ptr->wait_pid <  -1 && thread.ptr->pgid == -parent.ptr->wait_pid)
+             || (parent.ptr->wait_pid == -1)
+             || (parent.ptr->wait_pid ==  0 && thread.ptr->pgid ==  parent.ptr->wait_pgid)
+             || (parent.ptr->wait_pid >   0 && thread.ptr->pid  ==  parent.ptr->wait_pid))
+            {
+                if ((parent.ptr->wait_options & WUNTRACED) && default_action == Stop)
+                {
+                    bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
+                    parent.ptr->wait_ret_status = 0x7f; // mlibc specific
+                }
+                else if ((parent.ptr->wait_options & WCONTINUED) && default_action == Cont)
+                {
+                    bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
+                    parent.ptr->wait_ret_status = 0xffff; // mlibc specific
+                }
+                parent.ptr->wait_ret_pid = thread.ptr->pid;
+            }
+            release_spinlock_noint(&parent.ptr->lock, flags);
+        }
+        thread_delete_ref(&parent);
+        break;
+    }
+    case (uintptr_t)SIG_IGN:
+        break;
+    default:
+        FATAL("Signal handling not implemented");
+    }
+    release_spinlock_noint(&thread.ptr->lock, flags);
+}
+
+void thread_exit(int ret)
+{
+    __thread_kill(current_thread, (ret & 0xff) << 8);
+}
+
+void thread_wait4(thread_ref_t thread, pid_t pid, int* wstatus, int options, struct rusage* rusage)
+{
+    (void)rusage;
+    uint32_t flags = acquire_spinlock_noint(&thread.ptr->lock);
+    FATAL("Not implemented");
+    // TODO: Look through all children
+    thread.ptr->wait_options = options;
+    thread.ptr->wait_pid = pid;
+    thread.ptr->wait_options = options;
+    thread.ptr->wait_pgid = thread.ptr->pgid;
+    bool ign = __move_thread(thread, &waiting_threads_queue, TS_WAITING);
+    release_spinlock_noint(&thread.ptr->lock, flags);
+    ASSUME(!CPU_INFO.preemt_disable_depth);
+    switch_task();
+    if (wstatus) *wstatus = thread.ptr->wait_ret_status;
+}
+

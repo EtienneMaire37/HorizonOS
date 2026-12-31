@@ -7,7 +7,7 @@
 
 ino_t virtfs_generate_ino(void)
 {
-    static ino_t num = 1;
+    static _Atomic ino_t num = 1;
     return num++;
 }
 

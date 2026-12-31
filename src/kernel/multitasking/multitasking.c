@@ -1,5 +1,6 @@
 #include <cpu/cpu_info.h>
 #include <cpu/util.h>
+#include <string.h>
 #include <vfs/open_file_descriptor_vector_def.h>
 #include <multitasking/virtual_address_space.h>
 #include <multitasking/thread_map.h>
@@ -22,7 +23,10 @@ thread_ref_t current_thread = { NULL };
 
 // queues
 thread_queue_t runnable_threads_queue = { 0, 0, NULL },
-               dead_threads_queue     = { 0, 0, NULL };
+               stopped_threads_queue  = { 0, 0, NULL },
+               waiting_threads_queue  = { 0, 0, NULL },
+               dead_threads_queue     = { 0, 0, NULL },
+               reapable_threads_queue = { 0, 0, NULL };
 poll_context_ll_t poll_queue = poll_context_ll_init;
 
 void context_switch(thread_t* old_tcb, thread_t* next_tcb)
@@ -135,7 +139,7 @@ void multitasking_start(void)
 
 pid_t generate_pid(void)
 {
-    static pid_t pid = 1;
+    static _Atomic pid_t pid = 1;
     return pid++;
 }
 
@@ -152,10 +156,13 @@ thread_ref_t run_kernel_thread(const char* name, void (*func)(void))
     thread->lock = SPINLOCK_NOINT_INIT;
     thread->open_file_table = OPEN_FILE_DESCRIPTOR_ENTRIES_VECTOR_INIT;
     thread->pid = generate_pid();
+    thread->pgid = thread->pid;
+    thread->ppid = 0;
     thread->refcount = 1;
     thread->running = false;
     thread_set_name(ref, name);
     thread->cr3 = create_empty_vas(PG_SUPERVISOR);
+    // No sigaction initialization needed as we already calloc and the default values are all 0
 
     thread->rsp = TASK_STACK_TOP_ADDRESS - 8;
     thread_setup_stack(thread, (uint64_t)func);

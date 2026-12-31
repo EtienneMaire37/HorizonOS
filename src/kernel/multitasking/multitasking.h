@@ -9,7 +9,7 @@ extern bool multitasking;
 extern thread_ref_t current_thread;
 
 // queues
-extern thread_queue_t runnable_threads_queue, dead_threads_queue;
+extern thread_queue_t runnable_threads_queue, stopped_threads_queue, waiting_threads_queue, dead_threads_queue, reapable_threads_queue;
 extern poll_context_ll_t poll_queue;
 
 void multitasking_init(void);

@@ -17,7 +17,7 @@ void __attribute__((noreturn)) test_function1(void)
         LOG(TRACE, "1");
         thread_sleep_until(base + i * milliseconds_to_generic_timestamp(1000) / 5);
     }
-    thread_kill(current_thread, 0);
+    thread_exit(0);
     __builtin_unreachable();
 }
 
@@ -30,7 +30,7 @@ void __attribute__((noreturn)) test_function2(void)
         LOG(TRACE, "2");
         thread_sleep_until(base + i * milliseconds_to_generic_timestamp(1000) / 3);
     }
-    thread_kill(current_thread, 0);
+    thread_exit(0);
     __builtin_unreachable();
 }
 

@@ -9,14 +9,17 @@
 #include <vfs/open_file_descriptor_vector_def.h>
 #include <multitasking/queue.h>
 #include <sys/poll.h>
+#include <sys/wait.h>
 
 // keep this a multiple of 8 for packing reasons
 #define THREAD_NAME_MAX 64
+#define NUM_SIGNALS     (SIGRTMAX + 1)
 
 typedef enum
 {
     TS_RUNNABLE,
     TS_STOPPED,
+    TS_WAITING,
     TS_BLOCKED,
     TS_DEAD,
     TS_REAPABLE
@@ -50,13 +53,18 @@ typedef struct thread
 
     // scheduler related stuff
     thread_state_t state;
-    pid_t pid;
+    pid_t pid, ppid, pgid;
     bool running;
 
     // system call related stuff
     open_file_descriptor_vector_t open_file_table;
     int poll_ret;
     int return_code;
+    pid_t wait_pid, wait_pgid;
+    int wait_options;
+    pid_t wait_ret_pid;
+    int wait_ret_status;
+    struct sigaction signal_actions[NUM_SIGNALS];
 
     // refcount
     int refcount;
@@ -92,9 +100,11 @@ uint8_t thread_read_at_address_1b(thread_t* thread, uint64_t address);
 uint64_t thread_read_at_aligned_address_8b(thread_t* thread, uint64_t address);
 uint64_t thread_read_at_address_8b(thread_t* thread, uint64_t address);
 
-void thread_sleep_until(generic_timestamp_t deadline);
 // !!! All pointers must point to kernel addresses
+void thread_sleep_until(generic_timestamp_t deadline);
 int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
                        generic_timestamp_t deadline,
                        const sigset_t* sigmask);
-void thread_kill(thread_ref_t thread, int code);
+void thread_send_signal(thread_ref_t thread, int sig);
+void thread_exit(int ret);
+void thread_wait4(thread_ref_t thread, pid_t pid, int* wstatus, int options, struct rusage* rusage);
