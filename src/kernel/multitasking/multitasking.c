@@ -25,8 +25,7 @@ thread_ref_t current_thread = { NULL };
 thread_queue_t runnable_threads_queue = { 0, 0, NULL },
                stopped_threads_queue  = { 0, 0, NULL },
                waiting_threads_queue  = { 0, 0, NULL },
-               dead_threads_queue     = { 0, 0, NULL },
-               reapable_threads_queue = { 0, 0, NULL };
+               dead_threads_queue     = { 0, 0, NULL };
 poll_context_ll_t poll_queue = poll_context_ll_init;
 
 void context_switch(thread_t* old_tcb, thread_t* next_tcb)

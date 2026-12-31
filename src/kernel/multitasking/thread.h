@@ -21,8 +21,7 @@ typedef enum
     TS_STOPPED,
     TS_WAITING,
     TS_BLOCKED,
-    TS_DEAD,
-    TS_REAPABLE
+    TS_DEAD
 } thread_state_t;
 
 typedef enum

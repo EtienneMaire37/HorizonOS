@@ -48,12 +48,14 @@ thread_ref_t thread_copy_ref(thread_ref_t ref)
 
 bool is_thread_state_transition_allowed(thread_state_t from, thread_state_t to)
 {
-    if ((from == TS_DEAD || from == TS_REAPABLE) && to != TS_REAPABLE) return false;
+    (void)to;
+    if (from == TS_DEAD) return false;
     return true;
 }
 
 bool __move_thread(thread_ref_t ref, thread_queue_t* tq, thread_state_t state)
 {
+    // TODO: ASAP: Take into account polling when moving a thread
     thread_t* thread = ref.ptr;
     ASSUME(thread);
     if (!is_thread_state_transition_allowed(thread->state, state))
@@ -364,15 +366,27 @@ void thread_send_signal(thread_ref_t thread, int sig)
             {
                 if ((parent.ptr->wait_options & WUNTRACED) && default_action == Stop)
                 {
-                    bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
                     parent.ptr->wait_ret_status = 0x7f; // mlibc specific
+                    bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
                 }
                 else if ((parent.ptr->wait_options & WCONTINUED) && default_action == Cont)
                 {
-                    bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
                     parent.ptr->wait_ret_status = 0xffff; // mlibc specific
+                    bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
+                }
+                else if (default_action == Term || default_action == Cont)
+                {
+                    parent.ptr->wait_ret_status = 0xffff; // mlibc specific
+                    bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
                 }
                 parent.ptr->wait_ret_pid = thread.ptr->pid;
+
+                if (default_action == Term || default_action == Core)
+                {
+                    // If the thread was killed and waited on, reap it
+                    thread_queue_remove_pid(&dead_threads_queue, thread.ptr->pid);
+                    remove_thread(thread.ptr->pid);
+                }
             }
             release_spinlock_noint(&parent.ptr->lock, flags);
         }
