@@ -1,3 +1,6 @@
+#include <abi-bits/errno.h>
+#include <abi-bits/wait.h>
+#include <util/hash.h>
 #include <cpu/cpu_info.h>
 #include <hal/generic_timer.h>
 #include <time/time.h>
@@ -268,6 +271,28 @@ void __thread_kill(thread_ref_t thread, int code)
     thread.ptr->return_code = code;
     bool ign = __move_thread(thread, &dead_threads_queue, TS_DEAD);
     release_spinlock_noint(&thread.ptr->lock, flags);
+    // TODO: Reparent all children to init process
+    // TODO: Remove all this duplicate code
+    thread_ref_t parent = get_thread(thread.ptr->ppid);
+    if (parent.ptr)
+    {
+        uint32_t flags = acquire_spinlock_noint(&parent.ptr->lock);
+        if ((parent.ptr->wait_pid <  -1 && thread.ptr->pgid == -parent.ptr->wait_pid)
+         || (parent.ptr->wait_pid == -1)
+         || (parent.ptr->wait_pid ==  0 && thread.ptr->pgid ==  parent.ptr->wait_pgid)
+         || (parent.ptr->wait_pid >   0 && thread.ptr->pid  ==  parent.ptr->wait_pid))
+        {
+            parent.ptr->wait_ret_status = code; // mlibc specific
+            bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
+            parent.ptr->wait_ret_pid = thread.ptr->pid;
+
+            // If the thread was killed and waited on, reap it
+            thread_queue_remove_pid(&dead_threads_queue, thread.ptr->pid);
+            remove_thread(thread.ptr->pid);
+        }
+        release_spinlock_noint(&parent.ptr->lock, flags);
+    }
+    thread_delete_ref(&parent);
     if (current_thread.ptr == thread.ptr) switch_task();
 }
 
@@ -335,20 +360,22 @@ void thread_send_signal(thread_ref_t thread, int sig)
         {
         case Term:
             __thread_kill(thread, sig & 0x7f);
-            goto notify_parent;
+            break;
         case Ign:
             break;
         case Core:
             // TODO: Actual core dump
             __thread_kill(thread, sig & 0x7f);
-            goto notify_parent;
+            break;
         case Stop:
             ;
             bool ignore_stop = __move_thread(thread, &stopped_threads_queue, TS_STOPPED);
+            thread.ptr->stopped_since_wait = true;
             goto notify_parent;
         case Cont:
             ;
             bool ignore_cont = __move_thread(thread, &stopped_threads_queue, TS_RUNNABLE);
+            thread.ptr->continued_since_wait = true;
             goto notify_parent;
         }
         break;
@@ -367,25 +394,15 @@ void thread_send_signal(thread_ref_t thread, int sig)
                 {
                     parent.ptr->wait_ret_status = 0x7f; // mlibc specific
                     bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
+                    thread.ptr->stopped_since_wait = false;
                 }
                 else if ((parent.ptr->wait_options & WCONTINUED) && default_action == Cont)
                 {
                     parent.ptr->wait_ret_status = 0xffff; // mlibc specific
                     bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
-                }
-                else if (default_action == Term || default_action == Cont)
-                {
-                    parent.ptr->wait_ret_status = 0xffff; // mlibc specific
-                    bool ign = __move_thread(parent, &runnable_threads_queue, TS_RUNNABLE);
+                    thread.ptr->continued_since_wait = false;
                 }
                 parent.ptr->wait_ret_pid = thread.ptr->pid;
-
-                if (default_action == Term || default_action == Core)
-                {
-                    // If the thread was killed and waited on, reap it
-                    thread_queue_remove_pid(&dead_threads_queue, thread.ptr->pid);
-                    remove_thread(thread.ptr->pid);
-                }
             }
             release_spinlock_noint(&parent.ptr->lock, flags);
         }
@@ -405,12 +422,75 @@ void thread_exit(int ret)
     __thread_kill(current_thread, (ret & 0xff) << 8);
 }
 
-void thread_wait4(thread_ref_t thread, pid_t pid, int* wstatus, int options, struct rusage* rusage)
+int thread_wait4(thread_ref_t thread, pid_t pid, int* wstatus, int options, struct rusage* rusage, pid_t* ret_pid)
 {
+    ASSUME(thread.ptr);
     (void)rusage;
+    if (options & ~(WNOHANG | WUNTRACED | WCONTINUED)) return EINVAL;
+    if (ret_pid) *ret_pid = -1;
     uint32_t flags = acquire_spinlock_noint(&thread.ptr->lock);
-    FATAL("Not implemented");
-    // TODO: Look through all children
+    {
+        size_t bucket = hash32(pid) % process_children_map.size;
+        bool return_immediately = !!(options & WNOHANG);
+        children_thread_queue_ll_t* ll = &process_children_map.buckets[bucket];
+        uint32_t flags = acquire_spinlock_noint(&ll->lock);
+        children_thread_queue_ll_item_t* it = ll->first;
+        while (it)
+        {
+            if (it->data.parent == thread.ptr->pid)
+            {
+                uint32_t flags = acquire_spinlock_noint(&it->data.children.lock);
+                for (size_t i = 0; i < it->data.children.size; i++)
+                {
+                    thread_ref_t cur = get_thread(it->data.children.data[i]);
+                    if (cur.ptr)
+                    {
+                        uint32_t flags = acquire_spinlock_noint(&cur.ptr->lock);
+                        if ((pid <  -1 && cur.ptr->pgid == -pid)
+                         || (pid == -1)
+                         || (pid ==  0 && cur.ptr->pgid == thread.ptr->pgid)
+                         || (pid >   0 && cur.ptr->pid  == pid))
+                        {
+                            if (cur.ptr->state == TS_DEAD)
+                            {
+                                if (wstatus) *wstatus = cur.ptr->return_code;
+                                if (ret_pid) *ret_pid = cur.ptr->pid;
+                                return_immediately = true;
+                                // reap
+                                thread_queue_remove_pid(&dead_threads_queue, thread.ptr->pid);
+                                remove_thread(thread.ptr->pid);
+                            }
+                            else if ((options & WCONTINUED) && cur.ptr->continued_since_wait)
+                            {
+                                if (wstatus) *wstatus = 0xffff;
+                                if (ret_pid) *ret_pid = cur.ptr->pid;
+                                cur.ptr->continued_since_wait = false;
+                                return_immediately = true;
+                            }
+                            else if ((options & WUNTRACED) && cur.ptr->continued_since_wait)
+                            {
+                                if (wstatus) *wstatus = 0x7f;
+                                if (ret_pid) *ret_pid = cur.ptr->pid;
+                                cur.ptr->stopped_since_wait = false;
+                                return_immediately = true;
+                            }
+                        }
+                        release_spinlock_noint(&cur.ptr->lock, flags);
+                    }
+                    thread_delete_ref(&cur);
+                }
+                release_spinlock_noint(&it->data.children.lock, flags);
+                break;
+            }
+            it = it->next;
+        }
+        release_spinlock_noint(&ll->lock, flags);
+        if (return_immediately)
+        {
+            release_spinlock_noint(&thread.ptr->lock, flags);
+            return 0;
+        }
+    }
     thread.ptr->wait_options = options;
     thread.ptr->wait_pid = pid;
     thread.ptr->wait_options = options;
@@ -420,5 +500,7 @@ void thread_wait4(thread_ref_t thread, pid_t pid, int* wstatus, int options, str
     ASSUME(!CPU_INFO.preemt_disable_depth);
     switch_task();
     if (wstatus) *wstatus = thread.ptr->wait_ret_status;
+    if (ret_pid) *ret_pid = thread.ptr->wait_ret_pid;
+    return 0;
 }
 

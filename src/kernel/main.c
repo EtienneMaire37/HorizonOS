@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <multitasking/thread_map.h>
 #include <cpu/cpu_info.h>
 #include <hal/generic_timer.h>
 #include <multitasking/multitasking.h>
@@ -731,10 +732,16 @@ void _start(void)
     LOG(TRACE, "Starting kernel threads...");
 
     // TODO: Add a max timeslice a thread can run for at a time
-    thread_ref_t test_thread = run_kernel_thread("test1", test_function1);
-    thread_delete_ref(&test_thread);
-    test_thread = run_kernel_thread("test2", test_function2);
-    thread_delete_ref(&test_thread);
+    thread_ref_t test_thread1 = run_kernel_thread("test1", test_function1);
+    thread_ref_t test_thread2 = run_kernel_thread("test2", test_function2);
+    thread_ref_t test_thread3 = run_kernel_thread("test3", test_function3);
+    thread_ref_t test_thread4 = run_kernel_thread("test4", test_function4);
+    reparent_thread(test_thread1, 3);
+    reparent_thread(test_thread2, 4);
+    thread_delete_ref(&test_thread1);
+    thread_delete_ref(&test_thread2);
+    thread_delete_ref(&test_thread3);
+    thread_delete_ref(&test_thread4);
 
     // LOG(TRACE, "Loading init task...");
 

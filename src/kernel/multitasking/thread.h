@@ -64,6 +64,7 @@ typedef struct thread
     pid_t wait_ret_pid;
     int wait_ret_status;
     struct sigaction signal_actions[NUM_SIGNALS];
+    bool stopped_since_wait, continued_since_wait;
 
     // refcount
     int refcount;
@@ -106,4 +107,4 @@ int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
                        const sigset_t* sigmask);
 void thread_send_signal(thread_ref_t thread, int sig);
 void thread_exit(int ret);
-void thread_wait4(thread_ref_t thread, pid_t pid, int* wstatus, int options, struct rusage* rusage);
+int thread_wait4(thread_ref_t thread, pid_t pid, int* wstatus, int options, struct rusage* rusage, pid_t* ret_pid);
