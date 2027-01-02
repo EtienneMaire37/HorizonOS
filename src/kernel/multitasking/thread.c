@@ -258,7 +258,7 @@ int thread_ppoll_until(struct pollfd* fds, nfds_t nfds,
 
     release_spinlock_noint(&poll_queue.lock, flags);
 
-    ASSUME(CPU_INFO.preemt_disable_depth == 0);
+    ASSUME(CPU_INFO.preempt_disable_depth == 0);
     switch_task();
 
     return current_thread.ptr->poll_ret;
@@ -497,7 +497,7 @@ int thread_wait4(thread_ref_t thread, pid_t pid, int* wstatus, int options, stru
     thread.ptr->wait_pgid = thread.ptr->pgid;
     bool ign = __move_thread(thread, &waiting_threads_queue, TS_WAITING);
     release_spinlock_noint(&thread.ptr->lock, flags);
-    ASSUME(!CPU_INFO.preemt_disable_depth);
+    ASSUME(!CPU_INFO.preempt_disable_depth);
     switch_task();
     if (wstatus) *wstatus = thread.ptr->wait_ret_status;
     if (ret_pid) *ret_pid = thread.ptr->wait_ret_pid;

@@ -72,6 +72,8 @@ void switch_task_end(thread_t* next)
     thread_delete_ref(&current_thread);
     current_thread.ptr = next;
     // LOG(TRACE, "Switched to thread \"%s\"", next->name);
+    
+    CPU_INFO.preempt_queued = false;
     enable_preemption();
 }
 
@@ -84,9 +86,9 @@ void context_switch_and_switch_task_end(thread_t* prev, thread_t* next)
 
 void switch_task(void)
 {
-    if (CPU_INFO.preemt_disable_depth)
+    if (CPU_INFO.preempt_disable_depth)
     {
-        CPU_INFO.preemt_queued = true;
+        CPU_INFO.preempt_queued = true;
         return;
     }
     // Interrupts NEED to be enabled for idle time to work properly
