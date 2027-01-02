@@ -18,8 +18,7 @@
 void handle_apic_irq(interrupt_registers_t* registers)
 {
     bool sigint = false;
-    // LOG(TRACE, "IRQ %d", (int)registers->interrupt_number);
-    // printf("IRQ %#x\n", (int)registers->interrupt_number);
+    bool do_task_switch = false;
     switch (registers->interrupt_number)
     {
     case GENERIC_TIMER_INT:
@@ -56,6 +55,12 @@ void handle_apic_irq(interrupt_registers_t* registers)
                 last = &cur->next;
         }
         release_spinlock_noint(&poll_queue.lock, flags);
+
+        if (current_thread.ptr)
+        {
+            if ((monotonic - current_thread.ptr->timeslice_start_time) >= MAX_TIMESLICE)
+                do_task_switch = true;
+        }
         break;
     }
 
@@ -76,4 +81,6 @@ void handle_apic_irq(interrupt_registers_t* registers)
 
     // if (sigint)
     //     task_send_signal_to_pgrp(SIGINT, tty_foreground_pgrp);
+    if (do_task_switch)
+        switch_task();
 }

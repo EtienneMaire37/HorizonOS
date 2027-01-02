@@ -1,6 +1,6 @@
-#include "multicore/spinlock.h"
-#include "multitasking/thread.h"
-#include "multitasking/thread_map.h"
+#include <multicore/spinlock.h>
+#include <multitasking/thread.h>
+#include <multitasking/thread_map.h>
 #include <multitasking/queue.h>
 #include <multitasking/multitasking.h>
 #include <time/time.h>

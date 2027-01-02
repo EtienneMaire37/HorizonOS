@@ -1,6 +1,6 @@
+#include <hal/generic_timer.h>
 #include <cpu/cpu_info.h>
 #include <cpu/util.h>
-#include <string.h>
 #include <vfs/open_file_descriptor_vector_def.h>
 #include <multitasking/virtual_address_space.h>
 #include <multitasking/thread_map.h>
@@ -33,6 +33,8 @@ void context_switch(thread_t* old_tcb, thread_t* next_tcb)
     ASSUME(next_tcb);
 
     next_tcb->cpu_struct = get_cpu_struct();
+    next_tcb->timeslice_start_time = hal_getmonotonic();
+    hal_timer_add_new_deadline(next_tcb->timeslice_start_time + MAX_TIMESLICE);
     
     swapgs();
     if (old_tcb)
@@ -70,6 +72,7 @@ void switch_task_end(thread_t* next)
     thread_delete_ref(&current_thread);
     current_thread.ptr = next;
     // LOG(TRACE, "Switched to thread \"%s\"", next->name);
+    enable_preemption();
 }
 
 void context_switch_and_switch_task_end(thread_t* prev, thread_t* next)
@@ -88,6 +91,7 @@ void switch_task(void)
     }
     // Interrupts NEED to be enabled for idle time to work properly
     ASSUME(get_rflags() & (1 << 9));
+    disable_preemption();
 
     if (current_thread.ptr)
     {
@@ -107,7 +111,6 @@ void switch_task(void)
     {
         // LOG(TRACE, "Scheduler picked idle time");
         
-        // NOTE: interrupt shadowing trickery to avoid race conditions
         enable_interrupts_and_hlt();
         // TODO: MONITOR/MWAIT
         disable_interrupts();
@@ -115,9 +118,9 @@ void switch_task(void)
     }
     enable_interrupts();
     // LOG(TRACE, "Scheduler picked process \"%s\"", next.ptr->name);
-    if (next.ptr != current_thread.ptr)
+    if (next.ptr != cur)
     {
-        context_switch(current_thread.ptr, next.ptr);
+        context_switch(cur, next.ptr);
         context_switch_end(cur);
     }
     switch_task_end(cur);

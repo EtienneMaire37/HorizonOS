@@ -14,6 +14,7 @@
 // keep this a multiple of 8 for packing reasons
 #define THREAD_NAME_MAX 64
 #define NUM_SIGNALS     (SIGRTMAX + 1)
+#define MAX_TIMESLICE   milliseconds_to_generic_timestamp(20)
 
 typedef enum
 {
@@ -55,6 +56,7 @@ typedef struct thread
     thread_state_t state;
     pid_t pid, ppid, pgid;
     bool running;
+    generic_timestamp_t timeslice_start_time;
 
     // system call related stuff
     open_file_descriptor_vector_t open_file_table;

@@ -83,7 +83,7 @@ void interrupt_handler(interrupt_registers_t* registers)
         return_from_isr();
     }
 
-    // * APIC interrupt (probably)
+    // * APIC interrupt
 
     handle_apic_irq(registers);
 
