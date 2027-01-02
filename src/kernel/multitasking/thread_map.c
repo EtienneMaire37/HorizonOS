@@ -5,6 +5,7 @@
 #include <util/hash.h>
 #include <util/ll.h>
 #include <multitasking/thread_map.h>
+#include <multitasking/futex.h>
 
 DEFINE_LL_IMPL(thread_ref, thread_copy_ref, thread_delete_ref, NULL)
 DEFINE_LL_IMPL(children_thread_queue, NULL, NULL, NULL)
@@ -25,6 +26,12 @@ void init_process_map(void)
     ASSUME(process_children_map.buckets);
     for (size_t i = 0; i < process_children_map.size; i++)
         process_children_map.buckets[i] = children_thread_queue_ll_init;
+    // -----------
+    futex_map.size = 262144;
+    futex_map.buckets = malloc(futex_map.size * sizeof(futex_map.buckets[0]));
+    ASSUME(futex_map.buckets);
+    for (size_t i = 0; i < futex_map.size; i++)
+        futex_map.buckets[i] = futex_thread_queue_ll_init;
 }
 
 bool add_thread(thread_ref_t thread)

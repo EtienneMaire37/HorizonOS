@@ -2,9 +2,10 @@
 
 #include <stdbool.h>
 #include <int/int.h>
+#include <util/int128.h>
 
-_Static_assert(__SIZEOF_INT128__ == 16, "Toolchain doesn't support 128bit integers");
-typedef unsigned __int128 generic_timestamp_t;
+typedef uint128_t generic_timestamp_t;
+
 typedef enum
 {
     DM_NONE,
