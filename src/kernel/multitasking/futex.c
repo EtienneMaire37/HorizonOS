@@ -59,12 +59,13 @@ end:
 int futex_wake(int* ptr, int num)
 {
     ASSUME(futex_map.buckets);
-    if ((uintptr_t)ptr & 0b11) return EINVAL;
+    if ((uintptr_t)ptr & 0b11) return -EINVAL;
     futex_trace_t futex = futex_get_trace(ptr, (uintptr_t)get_cr3());
     size_t bucket = hash32(futex) % futex_map.size;
     futex_thread_queue_ll_t* ll = &futex_map.buckets[bucket];
     uint32_t ll_flags = acquire_spinlock_noint(&ll->lock);
     futex_thread_queue_ll_item_t* it = ll->first;
+    int ret = 0;
     while (it)
     {
         if (it->data.futex == futex)
@@ -81,8 +82,9 @@ int futex_wake(int* ptr, int num)
                 release_spinlock_noint(&it->data.queue.lock, flags);
                 if (thread.ptr)
                 {
-                    bool ignore = move_thread(thread, &runnable_threads_queue, TS_RUNNABLE);
+                    bool could = move_thread(thread, &runnable_threads_queue, TS_RUNNABLE);
                     thread_delete_ref(&thread);
+                    if (could) ret++;
                 }
             }
             break;
@@ -90,6 +92,6 @@ int futex_wake(int* ptr, int num)
         it = it->next;
     }
     release_spinlock_noint(&ll->lock, ll_flags);
-    return 0;
+    return ret;
 }
 
