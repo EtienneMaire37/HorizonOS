@@ -45,12 +45,14 @@ int futex_wait(int* ptr, int expected)
         if (it->data.futex == futex)
         {
             bool ignore = __move_thread(current_thread, &it->data.queue, TS_FWAITING);
+            switch_task();
             goto end;
         }
         it = it->next;
     }
     __futex_thread_queue_ll_push_front(ll, (futex_thread_queue){ .futex = futex, .queue = { 0, 0, NULL, SPINLOCK_NOINT_INIT } });
     bool ignore = __move_thread(current_thread, &ll->first->data.queue, TS_FWAITING);
+    switch_task();
 end:
     release_spinlock_noint(&current_thread.ptr->lock, thread_flags);
     release_spinlock_noint(&ll->lock, ll_flags);
@@ -60,26 +62,27 @@ int futex_wake(int* ptr, int num)
 {
     ASSUME(futex_map.buckets);
     if ((uintptr_t)ptr & 0b11) return -EINVAL;
+    if (num == 0) return 0;
     futex_trace_t futex = futex_get_trace(ptr, (uintptr_t)get_cr3());
     size_t bucket = hash32(futex) % futex_map.size;
     futex_thread_queue_ll_t* ll = &futex_map.buckets[bucket];
     uint32_t ll_flags = acquire_spinlock_noint(&ll->lock);
+    futex_thread_queue_ll_item_t** last = &ll->first;
     futex_thread_queue_ll_item_t* it = ll->first;
     int ret = 0;
     while (it)
     {
         if (it->data.futex == futex)
         {
+            // No need to lock the actual queue since we only ever use it
+            // inside the bucket lock
             for (int i = 0; i < num; i++)
             {
-                uint32_t flags = acquire_spinlock_noint(&it->data.queue.lock);
                 if ((size_t)i >= it->data.queue.size)
                 {
-                    release_spinlock_noint(&it->data.queue.lock, flags);
                     break;
                 }
                 thread_ref_t thread = get_thread(it->data.queue.data[i]);
-                release_spinlock_noint(&it->data.queue.lock, flags);
                 if (thread.ptr)
                 {
                     bool could = move_thread(thread, &runnable_threads_queue, TS_RUNNABLE);
@@ -87,8 +90,15 @@ int futex_wake(int* ptr, int num)
                     if (could) ret++;
                 }
             }
+            if (it->data.queue.size == 0)
+            {
+                free(it->data.queue.data);
+                *last = it->next;
+                free(it);
+            }
             break;
         }
+        last = &it->next;
         it = it->next;
     }
     release_spinlock_noint(&ll->lock, ll_flags);
